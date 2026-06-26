@@ -1,4 +1,6 @@
 runtime/
+docker/runtime/
+docker/.env
 reports/
 release/
 qa/
@@ -9,8 +11,14 @@ provenance/
 **/.mypy_cache/
 **/.env
 **/*.p12
+**/*.key
+**/*.crt
+**/certificate.pem
 **/*passphrase*
 **/*_key
+**/token_pepper
+**/bootstrap_admin_password
+**/cloudflared_token
 *.zip
 *.tar
 *.tar.gz

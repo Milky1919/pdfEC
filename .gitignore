@@ -1,4 +1,5 @@
 # Local runtime and secrets
+.env
 docker/.env
 docker/runtime/
 *.p12
