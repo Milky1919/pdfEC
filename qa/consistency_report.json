@@ -1,0 +1,582 @@
+{
+  "group": "consistency",
+  "total": 46,
+  "passed": 46,
+  "failed": 0,
+  "results": [
+    {
+      "check": "operation_set",
+      "passed": true,
+      "evidence": "auth=48 openapi=48 missing=0 extra=0 iddiff=0",
+      "details": {
+        "missing": [],
+        "extra": [],
+        "iddiff": []
+      }
+    },
+    {
+      "check": "role_matrix",
+      "passed": true,
+      "evidence": "operations=48 differences=0",
+      "details": {
+        "differences": []
+      }
+    },
+    {
+      "check": "state_sets",
+      "passed": true,
+      "evidence": "machines=5 differences=0",
+      "details": {
+        "differences": []
+      }
+    },
+    {
+      "check": "state_transitions",
+      "passed": true,
+      "evidence": "machines=5 differences=0",
+      "details": {
+        "differences": []
+      }
+    },
+    {
+      "check": "config_env",
+      "passed": true,
+      "evidence": "expected=20 actual=20 missing=0 unknown=0",
+      "details": {
+        "missing": [],
+        "unknown": []
+      }
+    },
+    {
+      "check": "secret_mounts",
+      "passed": true,
+      "evidence": "service_secret_bindings=13 differences=0",
+      "details": {
+        "differences": []
+      }
+    },
+    {
+      "check": "bootstrap_isolation",
+      "passed": true,
+      "evidence": "regular=[] bootstrap=['bootstrap']",
+      "details": {
+        "regular": [],
+        "bootstrap": [
+          "bootstrap"
+        ]
+      }
+    },
+    {
+      "check": "bootstrap_variable",
+      "passed": true,
+      "evidence": "canonical_matches=2 legacy_matches=0",
+      "details": {
+        "canonical": 2,
+        "legacy": 0
+      }
+    },
+    {
+      "check": "storage_mount",
+      "passed": true,
+      "evidence": "missing=[]",
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "check": "correction_upload",
+      "passed": true,
+      "evidence": "content_types=['application/pdf'] headers=['If-Match', 'X-Content-SHA256']",
+      "details": {
+        "content_types": [
+          "application/pdf"
+        ],
+        "headers": {
+          "If-Match": {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"rv-[1-9][0-9]*\"$"
+            }
+          },
+          "X-Content-SHA256": {
+            "name": "X-Content-SHA256",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "x-computation-rule": "CR-001"
+            },
+            "x-computation-rule": "CR-004"
+          }
+        }
+      }
+    },
+    {
+      "check": "record_kind",
+      "passed": true,
+      "evidence": "required=True enum=['electronic_transaction', 'internal_document', 'other']",
+      "details": {}
+    },
+    {
+      "check": "transaction_conditional",
+      "passed": true,
+      "evidence": "electronic_without_transaction=False internal_without_transaction=True",
+      "details": {
+        "electronic": false,
+        "internal": true
+      }
+    },
+    {
+      "check": "list_schemas",
+      "passed": true,
+      "evidence": "checked=8 invalid=[]",
+      "details": {
+        "invalid": []
+      }
+    },
+    {
+      "check": "range_contract",
+      "passed": true,
+      "evidence": "checked=4 invalid=[]",
+      "details": {
+        "invalid": []
+      }
+    },
+    {
+      "check": "sse_contract",
+      "passed": true,
+      "evidence": "last_event_id=True content_types=['text/event-stream']",
+      "details": {}
+    },
+    {
+      "check": "policy_body",
+      "passed": true,
+      "evidence": "content_types=['multipart/form-data'] required=['docx_file', 'metadata', 'pdf_file']",
+      "details": {}
+    },
+    {
+      "check": "transaction_fields",
+      "passed": true,
+      "evidence": "required=['transaction_date', 'amount_minor', 'currency', 'counterparty', 'document_type', 'direction']",
+      "details": {}
+    },
+    {
+      "check": "limits",
+      "passed": true,
+      "evidence": "{\"build\": {\"pdf_bytes\": 104857600, \"pdf_pages\": 1000, \"reviewers_per_version\": 100, \"http_request_bytes\": 115343360}, \"config\": {\"pdf_bytes\": 104857600, \"pdf_pages\": 1000, \"reviewers_per_version\": 100, \"http_request_bytes\": 115343360}, \"openapi_reviewer_max\": 100, \"document_request_limit\": 115343360, \"policy_request_limit\": 115343360, \"nginx_110m\": true}",
+      "details": {
+        "actual": {
+          "build": {
+            "pdf_bytes": 104857600,
+            "pdf_pages": 1000,
+            "reviewers_per_version": 100,
+            "http_request_bytes": 115343360
+          },
+          "config": {
+            "pdf_bytes": 104857600,
+            "pdf_pages": 1000,
+            "reviewers_per_version": 100,
+            "http_request_bytes": 115343360
+          },
+          "openapi_reviewer_max": 100,
+          "document_request_limit": 115343360,
+          "policy_request_limit": 115343360,
+          "nginx_110m": true
+        }
+      }
+    },
+    {
+      "check": "row_version_columns",
+      "passed": true,
+      "evidence": "tables=9 missing=[]",
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "check": "signature_columns",
+      "passed": true,
+      "evidence": "missing={}",
+      "details": {
+        "missing": {}
+      }
+    },
+    {
+      "check": "self_signed_boundary",
+      "passed": true,
+      "evidence": "self-signed certificate is not AATL trusted by default; Acrobat trust depends on explicit local trust configuration",
+      "details": {}
+    },
+    {
+      "check": "aatl_boundary",
+      "passed": true,
+      "evidence": "runtime_checks=5 statement=AATL readiness is configuration capability, not proof that a supplied certificate is trusted",
+      "details": {
+        "checks": [
+          "certificate chain reaches an AATL trust anchor supplied in the deployment trust store",
+          "certificate validity period covers signing time",
+          "keyUsage contains digitalSignature",
+          "revocation status is validated according to the selected PAdES profile",
+          "TSA certificate and timestamp response validate when B-T/B-LT/B-LTA is selected"
+        ]
+      }
+    },
+    {
+      "check": "search_fields",
+      "passed": true,
+      "evidence": "missing=[]",
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "check": "export_formats",
+      "passed": true,
+      "evidence": "kinds=['search_csv', 'search_json', 'search_pdf', 'change_history', 'integrity_report', 'evidence_zip'] missing=[] media_mapped=True",
+      "details": {}
+    },
+    {
+      "check": "audit_key_rotation",
+      "passed": true,
+      "evidence": "missing_columns=0 missing_indexes=0 missing_triggers=0 missing_rule_tokens=0",
+      "details": {
+        "missing": {},
+        "missing_indexes": [],
+        "missing_triggers": [],
+        "missing_rule_tokens": []
+      }
+    },
+    {
+      "check": "audit_append_only",
+      "passed": true,
+      "evidence": "tables=3 missing=0",
+      "details": {
+        "missing": {}
+      }
+    },
+    {
+      "check": "artifact_types",
+      "passed": true,
+      "evidence": "{\"db_only\": [], \"catalog_only\": [], \"integrity_diff\": []}",
+      "details": {
+        "db_only": [],
+        "catalog_only": [],
+        "integrity_diff": []
+      }
+    },
+    {
+      "check": "integrity_triggers",
+      "passed": true,
+      "evidence": "triggers=['trg_integrity_delete', 'trg_integrity_update']",
+      "details": {}
+    },
+    {
+      "check": "policy_unique",
+      "passed": true,
+      "evidence": "primary_key=['policy_code'] db_test=True",
+      "details": {}
+    },
+    {
+      "check": "legal_hold_triggers",
+      "passed": true,
+      "evidence": "triggers=['trg_legal_hold_delete', 'trg_legal_hold_release_requires_place', 'trg_legal_hold_update']",
+      "details": {}
+    },
+    {
+      "check": "purge_quorum",
+      "passed": true,
+      "evidence": "quorum_expression_present=True",
+      "details": {}
+    },
+    {
+      "check": "change_exclusion",
+      "passed": true,
+      "evidence": "CREATE UNIQUE INDEX uq_change_request_active_document\n ON change_requests(document_id)\n WHERE state IN ('submitted','under_review','approved','executing')",
+      "details": {
+        "index_sql": "CREATE UNIQUE INDEX uq_change_request_active_document\n ON change_requests(document_id)\n WHERE state IN ('submitted','under_review','approved','executing')"
+      }
+    },
+    {
+      "check": "pointer_integrity",
+      "passed": true,
+      "evidence": "passed=2/2",
+      "details": {
+        "results": [
+          {
+            "id": "AT-DB-002",
+            "title": "current content pointer same document",
+            "passed": true,
+            "evidence": "current_content_version_wrong_document"
+          },
+          {
+            "id": "AT-DB-003",
+            "title": "current metadata pointer same document",
+            "passed": true,
+            "evidence": "current_metadata_version_wrong_document"
+          }
+        ]
+      }
+    },
+    {
+      "check": "lineage",
+      "passed": true,
+      "evidence": "controls_present=4/4",
+      "details": {}
+    },
+    {
+      "check": "cookie_profiles",
+      "passed": true,
+      "evidence": "{\"production\": {\"PDFAPP_SESSION_COOKIE_NAME\": \"__Host-pdfapp_session\", \"PDFAPP_SESSION_COOKIE_SECURE\": true, \"tls_required\": true}, \"development\": {\"PDFAPP_SESSION_COOKIE_NAME\": \"pdfapp_session_dev\", \"PDFAPP_SESSION_COOKIE_SECURE\": false, \"tls_required\": false}}",
+      "details": {
+        "profiles": {
+          "production": {
+            "PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session",
+            "PDFAPP_SESSION_COOKIE_SECURE": true,
+            "tls_required": true
+          },
+          "development": {
+            "PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev",
+            "PDFAPP_SESSION_COOKIE_SECURE": false,
+            "tls_required": false
+          }
+        }
+      }
+    },
+    {
+      "check": "docker_context",
+      "passed": true,
+      "evidence": "missing_copy_sources=[] digest_pinned=True python_exact=True nginx_exact=True",
+      "details": {
+        "missing": [],
+        "digest_pinned": true,
+        "expected_python": "python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+        "actual_python": "python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+        "expected_nginx": "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+        "actual_nginx": "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236"
+      }
+    },
+    {
+      "check": "compose_storage",
+      "passed": true,
+      "evidence": "missing_data=[] not_read_only=[]",
+      "details": {
+        "missing": [],
+        "not_read_only": []
+      }
+    },
+    {
+      "check": "signer_secrets",
+      "passed": true,
+      "evidence": "missing=[]",
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "check": "seed_map",
+      "passed": true,
+      "evidence": "steps=7 invalid=0 exact_order=True",
+      "details": {
+        "invalid": [],
+        "sources": [
+          "contracts/database/schema.sql",
+          "contracts/computation_rules.yaml",
+          "contracts/state_machines.yaml",
+          "contracts/authorization.yaml",
+          "contracts/openapi.yaml",
+          "contracts/acceptance_tests.yaml",
+          "docker/"
+        ]
+      }
+    },
+    {
+      "check": "gate_commands",
+      "passed": true,
+      "evidence": "gates=11 invalid=0",
+      "details": {
+        "invalid": []
+      }
+    },
+    {
+      "check": "gate_evidence",
+      "passed": true,
+      "evidence": "gates=11 unique=True invalid=0 catalog_diff=0",
+      "details": {
+        "invalid": [],
+        "gate_diff": [],
+        "product_diff": []
+      }
+    },
+    {
+      "check": "single_canonical",
+      "passed": true,
+      "evidence": "version=3.2.0 docs=['consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx'] canonical=consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx machine_missing=0 machine_extra=0",
+      "details": {
+        "docs": [
+          "consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx"
+        ],
+        "missing_machine_contracts": [],
+        "extra_machine_contracts": []
+      }
+    },
+    {
+      "check": "requirement_references",
+      "passed": true,
+      "evidence": "requirements=21 tests=159 missing_refs=0 unknown_requirement_ids=0",
+      "details": {
+        "missing": [],
+        "unknown": []
+      }
+    },
+    {
+      "check": "acceptance_specificity",
+      "passed": true,
+      "evidence": "tests=159 unique=159 invalid=0 duplicate_fields=[] assertion_id_missing=0",
+      "details": {
+        "invalid": [],
+        "uniqueness": {
+          "given": 159,
+          "when": 159,
+          "then": 159,
+          "assertion": 159
+        },
+        "duplicate_fields": [],
+        "missing_id_in_assertion": []
+      }
+    },
+    {
+      "check": "openapi_closed_schemas",
+      "passed": true,
+      "evidence": "object_schemas=54 open=0",
+      "details": {
+        "open_schemas": []
+      }
+    },
+    {
+      "check": "computation_rules",
+      "passed": true,
+      "evidence": "rules=40 db_bindings=132 candidate_fields=111 unbound=0 dynamic=40/40 problems=0",
+      "details": {
+        "problems": [],
+        "candidate_fields": [
+          "active_policies.activated_at",
+          "artifact_registry.byte_size",
+          "artifact_registry.registered_at",
+          "audit_events.event_hmac",
+          "audit_events.occurred_at",
+          "audit_events.payload_json",
+          "audit_events.payload_sha256",
+          "audit_events.previous_hmac",
+          "audit_key_registry.key_fingerprint_sha256",
+          "audit_key_registry.retired_at",
+          "audit_segments.chain_head_hmac",
+          "audit_segments.created_at",
+          "audit_segments.event_count",
+          "audit_segments.previous_segment_hmac",
+          "audit_segments.sealed_at",
+          "bootstrap_state.completed_at",
+          "change_request_actions.action_at",
+          "change_requests.before_snapshot_sha256",
+          "change_requests.completed_at",
+          "change_requests.created_at",
+          "change_requests.proposed_metadata_json",
+          "change_requests.proposed_snapshot_sha256",
+          "change_requests.result_snapshot_sha256",
+          "change_requests.row_version",
+          "change_requests.updated_at",
+          "content_versions.created_at",
+          "content_versions.metadata_snapshot_sha256",
+          "content_versions.original_path",
+          "content_versions.original_sha256",
+          "content_versions.original_size",
+          "content_versions.page_count",
+          "content_versions.row_version",
+          "content_versions.signed_at",
+          "content_versions.signed_path",
+          "content_versions.signed_sha256",
+          "content_versions.version_no",
+          "correction_payloads.byte_size",
+          "correction_payloads.page_count",
+          "correction_payloads.staging_path",
+          "correction_payloads.uploaded_at",
+          "documents.created_at",
+          "documents.deadline_at",
+          "documents.reviewer_count",
+          "documents.row_version",
+          "documents.updated_at",
+          "export_artifacts.byte_size",
+          "export_artifacts.created_at",
+          "export_jobs.created_at",
+          "export_jobs.expires_at",
+          "export_jobs.heartbeat_at",
+          "export_jobs.lease_expires_at",
+          "export_jobs.lease_owner",
+          "export_jobs.query_sha256",
+          "export_jobs.query_snapshot_json",
+          "export_jobs.row_version",
+          "export_jobs.updated_at",
+          "integrity_checks.actual_sha256",
+          "integrity_checks.checked_at",
+          "integrity_checks.details_json",
+          "integrity_checks.expected_sha256",
+          "internal_users.created_at",
+          "internal_users.password_hash",
+          "internal_users.row_version",
+          "legal_hold_events.event_at",
+          "metadata_versions.counterparty_normalized",
+          "metadata_versions.created_at",
+          "metadata_versions.metadata_json",
+          "metadata_versions.metadata_sha256",
+          "metadata_versions.row_version",
+          "metadata_versions.version_no",
+          "password_history.created_at",
+          "password_history.password_hash",
+          "policy_activation_events.event_at",
+          "policy_documents.approved_at",
+          "policy_documents.created_at",
+          "policy_documents.docx_path",
+          "policy_documents.docx_sha256",
+          "policy_documents.effective_at",
+          "policy_documents.pdf_path",
+          "policy_documents.pdf_sha256",
+          "review_decisions.decided_at",
+          "review_decisions.user_agent_sha256",
+          "reviewer_slots.access_code_hash",
+          "reviewer_slots.bound_name_normalized",
+          "reviewer_slots.last_login_at",
+          "reviewer_slots.last_viewed_at",
+          "reviewer_slots.name_bound_at",
+          "reviewer_slots.ok_at",
+          "reviewer_slots.revoked_at",
+          "reviewer_slots.row_version",
+          "reviewer_slots.token_digest",
+          "sessions.absolute_expires_at",
+          "sessions.created_at",
+          "sessions.csrf_digest",
+          "sessions.expires_at",
+          "sessions.revoked_at",
+          "sessions.session_digest",
+          "signatures.certificate_fingerprint_sha256",
+          "signatures.created_at",
+          "signatures.ltv_enabled",
+          "signatures.tsa_used",
+          "signatures.validation_result",
+          "signing_jobs.created_at",
+          "signing_jobs.heartbeat_at",
+          "signing_jobs.lease_expires_at",
+          "signing_jobs.lease_owner",
+          "signing_jobs.row_version",
+          "signing_jobs.updated_at",
+          "system_settings.row_version",
+          "system_settings.updated_at",
+          "system_settings.value_json"
+        ],
+        "unbound_candidates": []
+      }
+    }
+  ]
+}

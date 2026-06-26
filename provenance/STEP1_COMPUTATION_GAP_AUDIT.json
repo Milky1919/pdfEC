@@ -1,0 +1,288 @@
+{
+  "target": "v3.1.0",
+  "contract_file_count": 17,
+  "finding_count": 40,
+  "findings": [
+    {
+      "id": "GAP-COMP-001",
+      "category": "file_digest",
+      "gap": "raw file SHA-256 rules are absent",
+      "location": "contracts/database/schema.sql: content_versions.original_sha256,signed_sha256; correction_payloads.sha256; policy_documents.docx_sha256,pdf_sha256; export_artifacts.sha256; artifact_registry.sha256",
+      "undefined_elements": "byte domain, streaming algorithm, lowercase hex encoding, comparison method, TOCTOU handling"
+    },
+    {
+      "id": "GAP-COMP-002",
+      "category": "file_metrics",
+      "gap": "file byte size and PDF page count derivation are absent",
+      "location": "contracts/database/schema.sql: content_versions.original_size,page_count; correction_payloads.byte_size,page_count; export_artifacts.byte_size; artifact_registry.byte_size",
+      "undefined_elements": "measurement point, parser behavior, encrypted/malformed PDF handling, limits comparison"
+    },
+    {
+      "id": "GAP-COMP-003",
+      "category": "storage_path",
+      "gap": "artifact path derivation is absent",
+      "location": "contracts/database/schema.sql: original/signed/staging/policy/integrity/export/artifact paths",
+      "undefined_elements": "relative path grammar, owner binding, traversal rejection, atomic temp/final rename, collision policy"
+    },
+    {
+      "id": "GAP-COMP-004",
+      "category": "upload_integrity",
+      "gap": "X-Content-SHA256 verification is unspecified",
+      "location": "contracts/openapi.yaml: correction PDF upload header X-Content-SHA256",
+      "undefined_elements": "header normalization, digest calculation, constant-time comparison, mismatch status/error, cleanup"
+    },
+    {
+      "id": "GAP-COMP-005",
+      "category": "canonical_json",
+      "gap": "metadata_json canonical serialization is absent",
+      "location": "contracts/database/schema.sql: metadata_versions.metadata_json",
+      "undefined_elements": "allowed JSON domain, Unicode handling, key ordering, number representation, UTF-8 encoding, whitespace"
+    },
+    {
+      "id": "GAP-COMP-006",
+      "category": "metadata_digest",
+      "gap": "metadata_sha256 calculation is absent",
+      "location": "contracts/database/schema.sql: metadata_versions.metadata_sha256",
+      "undefined_elements": "canonical input and SHA-256 output rule"
+    },
+    {
+      "id": "GAP-COMP-007",
+      "category": "metadata_snapshot",
+      "gap": "metadata_snapshot_sha256 composition is absent",
+      "location": "contracts/database/schema.sql: content_versions.metadata_snapshot_sha256",
+      "undefined_elements": "captured version/fields, null treatment, canonicalization and digest"
+    },
+    {
+      "id": "GAP-COMP-008",
+      "category": "change_snapshot",
+      "gap": "before_snapshot_sha256 composition is absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: change_requests.before_snapshot_sha256",
+      "undefined_elements": "snapshot object fields, current pointer capture, canonicalization and digest"
+    },
+    {
+      "id": "GAP-COMP-009",
+      "category": "change_snapshot",
+      "gap": "proposed_snapshot_sha256 composition is absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: change_requests.proposed_snapshot_sha256",
+      "undefined_elements": "per request_type composition, correction payload reference, null rules, digest and timing"
+    },
+    {
+      "id": "GAP-COMP-010",
+      "category": "change_snapshot",
+      "gap": "result_snapshot_sha256 composition is absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: change_requests.result_snapshot_sha256",
+      "undefined_elements": "completed-state timing, result pointers, lifecycle state, canonicalization and digest"
+    },
+    {
+      "id": "GAP-COMP-011",
+      "category": "query_snapshot",
+      "gap": "query_snapshot_json canonicalization is absent",
+      "location": "contracts/database/schema.sql: export_jobs.query_snapshot_json",
+      "undefined_elements": "default expansion, null inclusion, array ordering, cursor exclusion, canonical serialization"
+    },
+    {
+      "id": "GAP-COMP-012",
+      "category": "query_digest",
+      "gap": "query_sha256 calculation is absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: export_jobs.query_sha256",
+      "undefined_elements": "canonical query input and SHA-256 rule"
+    },
+    {
+      "id": "GAP-COMP-013",
+      "category": "audit_payload",
+      "gap": "audit payload canonicalization is absent",
+      "location": "contracts/database/schema.sql: audit_events.payload_json",
+      "undefined_elements": "required envelope, prohibited secrets, Unicode/number/time normalization, canonical bytes"
+    },
+    {
+      "id": "GAP-COMP-014",
+      "category": "audit_hmac",
+      "gap": "event_hmac calculation is absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: audit_events.previous_hmac,event_hmac",
+      "undefined_elements": "HMAC algorithm, exact field order, length framing, encoding, key selection, comparison"
+    },
+    {
+      "id": "GAP-COMP-015",
+      "category": "audit_order",
+      "gap": "audit event total ordering is absent",
+      "location": "contracts/database/schema.sql: audit_segments first/last; audit_events lacks sequence",
+      "undefined_elements": "sequence allocation, concurrent serialization, verifier ordering, deletion/gap detection"
+    },
+    {
+      "id": "GAP-COMP-016",
+      "category": "audit_genesis",
+      "gap": "genesis and cross-segment linkage are absent",
+      "location": "contracts/database/schema.sql: audit_segments.chain_head_hmac; audit_events.previous_hmac",
+      "undefined_elements": "first-ever value, new-segment first value, key-change linkage, empty segment semantics"
+    },
+    {
+      "id": "GAP-COMP-017",
+      "category": "audit_segment",
+      "gap": "chain head update/seal semantics are absent",
+      "location": "contracts/database/schema.sql: audit_segments chain_head_hmac,first_event_id,last_event_id",
+      "undefined_elements": "head meaning, update transaction, event count, sealing and verification"
+    },
+    {
+      "id": "GAP-COMP-018",
+      "category": "key_material",
+      "gap": "audit HMAC key material format and registry verification are absent",
+      "location": "contracts/configuration.yaml + contracts/database/schema.sql: audit HMAC key / audit_key_registry",
+      "undefined_elements": "key bytes/encoding, key_id grammar, fingerprint, secret-to-registry binding, permissions"
+    },
+    {
+      "id": "GAP-COMP-019",
+      "category": "key_rotation",
+      "gap": "retired audit keys cannot be unambiguously located and verified",
+      "location": "contracts/database/schema.sql: audit_key_registry active_from,retired_at; audit_segments.key_id",
+      "undefined_elements": "rotation transaction, old key retention, lookup by key_id, retirement, historical full verification"
+    },
+    {
+      "id": "GAP-COMP-020",
+      "category": "integrity_expected",
+      "gap": "expected_sha256 source resolution is absent",
+      "location": "contracts/database/schema.sql: integrity_checks artifact_type,owner_type,owner_id,path,expected_sha256",
+      "undefined_elements": "authoritative source per type, owner/path consistency, snapshot timing"
+    },
+    {
+      "id": "GAP-COMP-021",
+      "category": "integrity_actual",
+      "gap": "actual_sha256/outcome semantics are incomplete and conflict with NOT NULL",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: integrity_checks.actual_sha256,outcome",
+      "undefined_elements": "raw-byte calculation, missing/error null representation, match decision, constant-time compare"
+    },
+    {
+      "id": "GAP-COMP-022",
+      "category": "integrity_details",
+      "gap": "details_json schema is absent",
+      "location": "contracts/database/schema.sql: integrity_checks.details_json",
+      "undefined_elements": "required keys per outcome, error codes, observed size, verifier version"
+    },
+    {
+      "id": "GAP-COMP-023",
+      "category": "reviewer_token",
+      "gap": "reviewer token generation and token_digest are absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: reviewer token fields",
+      "undefined_elements": "CSPRNG bytes, base64url encoding, URL fragment grammar, peppered digest and compare"
+    },
+    {
+      "id": "GAP-COMP-024",
+      "category": "access_code",
+      "gap": "reviewer access code generation/hash/verification are absent",
+      "location": "contracts/database/schema.sql + contracts/openapi.yaml: access_code_hash/access_code",
+      "undefined_elements": "entropy, alphabet/length, Argon2id parameters, formatting, verification and rehash"
+    },
+    {
+      "id": "GAP-COMP-025",
+      "category": "session_security",
+      "gap": "session_digest and csrf_digest calculations are absent",
+      "location": "contracts/database/schema.sql + contracts/configuration.yaml: sessions and SESSION_HMAC key",
+      "undefined_elements": "token generation, HMAC domain separation, encoding, lookup/verification, revocation"
+    },
+    {
+      "id": "GAP-COMP-026",
+      "category": "session_rotation",
+      "gap": "session HMAC key rotation behavior is absent",
+      "location": "contracts/configuration.yaml: PDFAPP_SESSION_HMAC_KEY_FILE",
+      "undefined_elements": "existing-session policy, key version/storage, forced revocation rule"
+    },
+    {
+      "id": "GAP-COMP-027",
+      "category": "password_hash",
+      "gap": "password_hash/password_history algorithms are absent",
+      "location": "contracts/database/schema.sql: internal_users.password_hash,password_history.password_hash",
+      "undefined_elements": "Argon2id parameters, PHC encoding, pepper policy, verification, rehash and history comparison"
+    },
+    {
+      "id": "GAP-COMP-028",
+      "category": "user_agent_digest",
+      "gap": "user_agent_sha256 input normalization is absent",
+      "location": "contracts/database/schema.sql: review_decisions.user_agent_sha256",
+      "undefined_elements": "raw header source, truncation, decoding, digest encoding"
+    },
+    {
+      "id": "GAP-COMP-029",
+      "category": "counterparty_normalization",
+      "gap": "counterparty_normalized calculation is absent",
+      "location": "contracts/database/schema.sql: metadata_versions.counterparty_normalized",
+      "undefined_elements": "Unicode normalization, whitespace, case folding, punctuation and empty handling"
+    },
+    {
+      "id": "GAP-COMP-030",
+      "category": "reviewer_name_normalization",
+      "gap": "bound_name_normalized calculation is absent",
+      "location": "contracts/database/schema.sql: reviewer_slots.bound_name_normalized",
+      "undefined_elements": "Unicode normalization, whitespace, case handling, comparison and raw/display policy"
+    },
+    {
+      "id": "GAP-COMP-031",
+      "category": "certificate_metadata",
+      "gap": "certificate fingerprint/DN/serial extraction is incomplete",
+      "location": "contracts/database/schema.sql: signatures subject_dn,issuer_dn,serial_hex,certificate_fingerprint_sha256",
+      "undefined_elements": "DER source, digest, DN serialization, serial hex case/padding"
+    },
+    {
+      "id": "GAP-COMP-032",
+      "category": "signature_validation",
+      "gap": "validation_result/tsa_used/ltv_enabled derivation is absent",
+      "location": "contracts/database/schema.sql + contracts/signature_profiles.yaml: signatures validation fields",
+      "undefined_elements": "validation matrix, trust store, timestamp/revocation result mapping, indeterminate conditions"
+    },
+    {
+      "id": "GAP-COMP-033",
+      "category": "artifact_registration",
+      "gap": "generated artifact registration procedure is absent",
+      "location": "contracts/database/schema.sql: export_artifacts and artifact_registry",
+      "undefined_elements": "write/hash/size/register transaction, duplicate/collision handling, integrity after registration"
+    },
+    {
+      "id": "GAP-COMP-034",
+      "category": "deterministic_archive",
+      "gap": "evidence ZIP and backup manifest canonical build are absent",
+      "location": "contracts/artifact_catalog.yaml + export/evidence artifacts",
+      "undefined_elements": "entry ordering, timestamp/mode, compression, internal manifest, self-reference exclusion, byte reproducibility"
+    },
+    {
+      "id": "GAP-COMP-035",
+      "category": "identifiers_time",
+      "gap": "ID and timestamp generation rules are absent",
+      "location": "schema.sql: all id/*_at columns; OpenAPI pagination/event ordering",
+      "undefined_elements": "UUID form, UTC precision/format, monotonicity and clock source"
+    },
+    {
+      "id": "GAP-COMP-036",
+      "category": "versions",
+      "gap": "version_no and row_version mutation rules are incomplete",
+      "location": "schema.sql: version_no,row_version columns",
+      "undefined_elements": "allocation transaction, optimistic concurrency, exact increment, insert default, bypass rejection"
+    },
+    {
+      "id": "GAP-COMP-037",
+      "category": "pagination_cursor",
+      "gap": "cursor generation and validation are absent",
+      "location": "contracts/openapi.yaml: list/search next_cursor/cursor",
+      "undefined_elements": "payload fields, sort tie-breaker, expiry, authentication, tamper rejection"
+    },
+    {
+      "id": "GAP-COMP-038",
+      "category": "derived_fields",
+      "gap": "API derived flags/readiness values are unspecified",
+      "location": "contracts/openapi.yaml: has_changes,legal_hold_active,approval_quorum,policy_active,signed_available,readiness",
+      "undefined_elements": "authoritative queries, boolean/formula conditions and timing"
+    },
+    {
+      "id": "GAP-COMP-039",
+      "category": "job_lease",
+      "gap": "job lease acquisition/recovery algorithm is absent",
+      "location": "schema.sql: signing_jobs/export_jobs lease/state/attempt/row_version fields",
+      "undefined_elements": "atomic claim predicate, lease duration, heartbeat, retry, stale owner and concurrency"
+    },
+    {
+      "id": "GAP-COMP-040",
+      "category": "orphan_secret",
+      "gap": "metadata HMAC secret exists without a consumer or algorithm",
+      "location": "contracts/configuration.yaml/docker/scripts: PDFAPP_METADATA_HMAC_KEY_FILE",
+      "undefined_elements": "remove or define responsibility; avoid duplicate integrity primitive and key lifecycle ambiguity"
+    }
+  ],
+  "gap_count": 40
+}

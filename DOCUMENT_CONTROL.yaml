@@ -1,0 +1,52 @@
+package_id: PDFAPP-SPEC-PACK
+version: 3.2.0
+issued_at: '2026-06-25'
+status: canonical
+canonical_human_spec: consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx
+rendered_derivative: consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.pdf
+supersedes: 3.1.0
+single_source_of_truth_order:
+- contracts/database/schema.sql
+- contracts/computation_rules.yaml
+- contracts/state_machines.yaml
+- contracts/authorization.yaml
+- contracts/openapi.yaml
+- contracts/acceptance_tests.yaml
+supporting_machine_contracts:
+- BUILD_PROFILE.yaml
+- contracts/configuration.yaml
+- contracts/storage.yaml
+- contracts/security_headers.yaml
+- contracts/signature_profiles.yaml
+- contracts/artifact_catalog.yaml
+- contracts/evidence_catalog.yaml
+- contracts/release_gates.yaml
+- contracts/repository_contract.yaml
+- contracts/repository_seed_map.yaml
+- contracts/requirements.yaml
+- IMPLEMENTATION_DECISIONS.md
+rule: 下流契約は上流契約を弱めてはならない。差分は仕様バグとしてRelease Gateで拒否する。
+archived_human_specs: []
+generated_derivatives:
+- contracts/authorization_matrix.csv
+- consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.pdf
+- policies/電子取引データ訂正削除防止事務処理規程.pdf
+- forms/電子取引データ訂正削除・Legal Hold帳票.pdf
+reference_sources:
+- OFFICIAL_REFERENCES.yaml
+canonical_policy_template: policies/電子取引データ訂正削除防止事務処理規程.docx
+canonical_forms_template: forms/電子取引データ訂正削除・Legal Hold帳票.docx
+domain_authority:
+  database: contracts/database/schema.sql
+  state_machines: contracts/state_machines.yaml
+  authorization: contracts/authorization.yaml
+  http_api: contracts/openapi.yaml
+  acceptance: contracts/acceptance_tests.yaml
+  runtime_configuration: contracts/configuration.yaml
+  storage: contracts/storage.yaml
+  security_headers: contracts/security_headers.yaml
+  signature_trust: contracts/signature_profiles.yaml
+  release_evidence: contracts/evidence_catalog.yaml
+  repository_generation: contracts/repository_seed_map.yaml
+  calculation_and_normalization: contracts/computation_rules.yaml
+  implementation_decisions: IMPLEMENTATION_DECISIONS.md

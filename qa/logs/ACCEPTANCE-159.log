@@ -1,0 +1,163 @@
+PASS AT-DB-001 DB外部キー: FOREIGN KEY constraint failed
+PASS AT-DB-002 current content同一文書: current_content_version_wrong_document
+PASS AT-DB-003 current metadata同一文書: current_metadata_version_wrong_document
+PASS AT-DB-004 原本版不変: content_version_immutable
+PASS AT-DB-005 メタデータ版不変: metadata_version_immutable
+PASS AT-DB-006 署名成果物不変: signed_artifact_immutable
+PASS AT-DB-007 確認者名binding: reviewer_name_already_bound
+PASS AT-DB-008 確認枠一意: UNIQUE constraint failed: reviewer_slots.content_version_id, reviewer_slots.slot_no
+PASS AT-DB-009 署名ジョブ一意: UNIQUE constraint failed: signing_jobs.content_version_id
+PASS AT-DB-010 全員OK: not_all_reviewers_ok
+PASS AT-DB-011 自己承認禁止: self_approval_forbidden
+PASS AT-DB-012 通常申請承認定足数: approval_quorum_not_met; positive_after_one_approver=accepted
+PASS AT-DB-013 物理削除二者承認: approval_quorum_not_met; positive_after_two_approvers=accepted
+PASS AT-DB-014 競合申請排他: UNIQUE constraint failed: change_requests.document_id
+PASS AT-DB-015 申請状態遷移: invalid_change_request_transition
+PASS AT-DB-016 申請版同一文書: before_content_wrong_document
+PASS AT-DB-017 有効規程一意: UNIQUE constraint failed: active_policies.policy_code
+PASS AT-DB-018 Legal Hold追記専用: legal_hold_place_missing; legal_hold_append_only
+PASS AT-DB-019 完全性履歴追記専用: integrity_check_append_only; integrity_check_append_only
+PASS AT-API-001 OpenAPI/認可: contract fields exact
+PASS AT-API-002 OpenAPI/認可: contract fields exact
+PASS AT-API-003 OpenAPI/認可: contract fields exact
+PASS AT-API-004 OpenAPI/認可: contract fields exact
+PASS AT-API-005 OpenAPI/認可: contract fields exact
+PASS AT-API-006 OpenAPI/認可: contract fields exact
+PASS AT-API-007 OpenAPI/認可: contract fields exact
+PASS AT-API-008 OpenAPI/認可: contract fields exact
+PASS AT-API-009 OpenAPI/認可: contract fields exact
+PASS AT-API-010 OpenAPI/認可: contract fields exact
+PASS AT-API-011 OpenAPI/認可: contract fields exact
+PASS AT-API-012 OpenAPI/認可: contract fields exact
+PASS AT-API-013 OpenAPI/認可: contract fields exact
+PASS AT-API-014 OpenAPI/認可: contract fields exact
+PASS AT-API-015 OpenAPI/認可: contract fields exact
+PASS AT-API-016 OpenAPI/認可: contract fields exact
+PASS AT-API-017 OpenAPI/認可: contract fields exact
+PASS AT-API-018 OpenAPI/認可: contract fields exact
+PASS AT-API-019 OpenAPI/認可: contract fields exact
+PASS AT-API-020 OpenAPI/認可: contract fields exact
+PASS AT-API-021 OpenAPI/認可: contract fields exact
+PASS AT-API-022 OpenAPI/認可: contract fields exact
+PASS AT-API-023 OpenAPI/認可: contract fields exact
+PASS AT-API-024 OpenAPI/認可: contract fields exact
+PASS AT-API-025 OpenAPI/認可: contract fields exact
+PASS AT-API-026 OpenAPI/認可: contract fields exact
+PASS AT-API-027 OpenAPI/認可: contract fields exact
+PASS AT-API-028 OpenAPI/認可: contract fields exact
+PASS AT-API-029 OpenAPI/認可: contract fields exact
+PASS AT-API-030 OpenAPI/認可: contract fields exact
+PASS AT-API-031 OpenAPI/認可: contract fields exact
+PASS AT-API-032 OpenAPI/認可: contract fields exact
+PASS AT-API-033 OpenAPI/認可: contract fields exact
+PASS AT-API-034 OpenAPI/認可: contract fields exact
+PASS AT-API-035 OpenAPI/認可: contract fields exact
+PASS AT-API-036 OpenAPI/認可: contract fields exact
+PASS AT-API-037 OpenAPI/認可: contract fields exact
+PASS AT-API-038 OpenAPI/認可: contract fields exact
+PASS AT-API-039 OpenAPI/認可: contract fields exact
+PASS AT-API-040 OpenAPI/認可: contract fields exact
+PASS AT-API-041 OpenAPI/認可: contract fields exact
+PASS AT-API-042 OpenAPI/認可: contract fields exact
+PASS AT-API-043 OpenAPI/認可: contract fields exact
+PASS AT-API-044 OpenAPI/認可: contract fields exact
+PASS AT-API-045 OpenAPI/認可: contract fields exact
+PASS AT-API-046 OpenAPI/認可: contract fields exact
+PASS AT-API-047 OpenAPI/認可: contract fields exact
+PASS AT-API-048 OpenAPI/認可: contract fields exact
+PASS AT-CON-001 横断整合性: auth=48 openapi=48 missing=0 extra=0 iddiff=0
+PASS AT-CON-002 横断整合性: operations=48 differences=0
+PASS AT-CON-003 横断整合性: machines=5 differences=0
+PASS AT-CON-004 横断整合性: machines=5 differences=0
+PASS AT-CON-005 横断整合性: expected=20 actual=20 missing=0 unknown=0
+PASS AT-CON-006 横断整合性: service_secret_bindings=13 differences=0
+PASS AT-CON-007 横断整合性: regular=[] bootstrap=['bootstrap']
+PASS AT-CON-008 横断整合性: canonical_matches=2 legacy_matches=0
+PASS AT-CON-009 横断整合性: missing=[]
+PASS AT-CON-010 横断整合性: content_types=['application/pdf'] headers=['If-Match', 'X-Content-SHA256']
+PASS AT-CON-011 横断整合性: required=True enum=['electronic_transaction', 'internal_document', 'other']
+PASS AT-CON-012 横断整合性: electronic_without_transaction=False internal_without_transaction=True
+PASS AT-CON-013 横断整合性: checked=8 invalid=[]
+PASS AT-CON-014 横断整合性: checked=4 invalid=[]
+PASS AT-CON-015 横断整合性: last_event_id=True content_types=['text/event-stream']
+PASS AT-CON-016 横断整合性: content_types=['multipart/form-data'] required=['docx_file', 'metadata', 'pdf_file']
+PASS AT-CON-017 横断整合性: required=['transaction_date', 'amount_minor', 'currency', 'counterparty', 'document_type', 'direction']
+PASS AT-CON-018 横断整合性: {"build": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "config": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "openapi_reviewer_max": 100, "document_request_limit": 115343360, "policy_request_limit": 115343360, "nginx_110m": true}
+PASS AT-CON-019 横断整合性: tables=9 missing=[]
+PASS AT-CON-020 横断整合性: missing={}
+PASS AT-CON-021 横断整合性: self-signed certificate is not AATL trusted by default; Acrobat trust depends on explicit local trust configuration
+PASS AT-CON-022 横断整合性: runtime_checks=5 statement=AATL readiness is configuration capability, not proof that a supplied certificate is trusted
+PASS AT-CON-023 横断整合性: missing=[]
+PASS AT-CON-024 横断整合性: kinds=['search_csv', 'search_json', 'search_pdf', 'change_history', 'integrity_report', 'evidence_zip'] missing=[] media_mapped=True
+PASS AT-CON-025 横断整合性: missing_columns=0 missing_indexes=0 missing_triggers=0 missing_rule_tokens=0
+PASS AT-CON-026 横断整合性: tables=3 missing=0
+PASS AT-CON-027 横断整合性: {"db_only": [], "catalog_only": [], "integrity_diff": []}
+PASS AT-CON-028 横断整合性: triggers=['trg_integrity_delete', 'trg_integrity_update']
+PASS AT-CON-029 横断整合性: primary_key=['policy_code'] db_test=True
+PASS AT-CON-030 横断整合性: triggers=['trg_legal_hold_delete', 'trg_legal_hold_release_requires_place', 'trg_legal_hold_update']
+PASS AT-CON-031 横断整合性: quorum_expression_present=True
+PASS AT-CON-032 横断整合性: CREATE UNIQUE INDEX uq_change_request_active_document
+ ON change_requests(document_id)
+ WHERE state IN ('submitted','under_review','approved','executing')
+PASS AT-CON-033 横断整合性: passed=2/2
+PASS AT-CON-034 横断整合性: controls_present=4/4
+PASS AT-CON-035 横断整合性: {"exit_code": 0, "restore_isolated": true, "integrity": "ok", "sha256_verified": true, "restore_root_class": "TMPDIR"}
+PASS AT-CON-036 横断整合性: {"nonroot_exit": 77, "root_exit": 0, "active_key_id": "audit-20260625-001", "key_mode": "440", "key_owner": "0:10001", "keyring_mode": "550", "keyring_owner": "0:10001", "active_id_mode": "440", "key_bytes": 32, "session_key_bytes": 32, "token_pepper_bytes": 32, "active_key_id_valid": true}
+PASS AT-CON-037 横断整合性: {"exit_code": 0, "openssl_version": "OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)", "rsa_bits": 3072, "ca": false, "digital_signature": true, "pkcs12_verified": true, "private_pem_exists": false}
+PASS AT-CON-038 横断整合性: present=True
+PASS AT-CON-039 横断整合性: missing=[]
+PASS AT-CON-040 横断整合性: occurrences=0
+PASS AT-CON-041 横断整合性: upload_off=2 sse_off=True
+PASS AT-CON-042 横断整合性: {"production": {"PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_required": true}, "development": {"PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev", "PDFAPP_SESSION_COOKIE_SECURE": false, "tls_required": false}}
+PASS AT-CON-043 横断整合性: missing_copy_sources=[] digest_pinned=True python_exact=True nginx_exact=True
+PASS AT-CON-044 横断整合性: missing_data=[] not_read_only=[]
+PASS AT-CON-045 横断整合性: missing=[]
+PASS AT-CON-046 横断整合性: steps=7 invalid=0 exact_order=True
+PASS AT-CON-047 横断整合性: gates=11 invalid=0
+PASS AT-CON-048 横断整合性: gates=11 unique=True invalid=0 catalog_diff=0
+PASS AT-CON-049 横断整合性: version=3.2.0 docs=['consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx'] canonical=consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx machine_missing=0 machine_extra=0
+PASS AT-CON-050 横断整合性: fixed_timestamp=True sorted=True fixed_mode=True
+PASS AT-CON-051 横断整合性: manifest_files=74 checksum_files=128 problems=0
+PASS AT-CON-052 横断整合性: rows=68 source=68 unresolved=0 missing_evidence=0
+PASS AT-COMP-001 計算契約/最終ファイルの生バイトSHA-256: dynamic computation rule passed
+PASS AT-COMP-002 計算契約/PDF byte size/page count: dynamic computation rule passed
+PASS AT-COMP-003 計算契約/安全な保存パスとatomic rename: dynamic computation rule passed
+PASS AT-COMP-004 計算契約/X-Content-SHA256改変検知: dynamic computation rule passed
+PASS AT-COMP-005 計算契約/PDFAPP-CJ-1正規JSON: dynamic computation rule passed
+PASS AT-COMP-006 計算契約/metadata_sha256算出: dynamic computation rule passed
+PASS AT-COMP-007 計算契約/metadata snapshot binding: dynamic computation rule passed
+PASS AT-COMP-008 計算契約/訂正前snapshot row-version binding: dynamic computation rule passed
+PASS AT-COMP-009 計算契約/訂正案snapshot request-type別算出: dynamic computation rule passed
+PASS AT-COMP-010 計算契約/訂正結果snapshot完成時算出: dynamic computation rule passed
+PASS AT-COMP-011 計算契約/検索snapshot正規化: dynamic computation rule passed
+PASS AT-COMP-012 計算契約/query_sha256算出: dynamic computation rule passed
+PASS AT-COMP-013 計算契約/監査payload秘密値排除: dynamic computation rule passed
+PASS AT-COMP-014 計算契約/HMAC chain N件構築: dynamic computation rule passed
+PASS AT-COMP-015 計算契約/HMAC中間改変検知: dynamic computation rule passed
+PASS AT-COMP-016 計算契約/HMAC event削除検知: dynamic computation rule passed
+PASS AT-COMP-017 計算契約/HMAC誤鍵再計算拒否: dynamic computation rule passed
+PASS AT-COMP-018 計算契約/監査鍵material binding: dynamic computation rule passed
+PASS AT-COMP-019 計算契約/鍵rotation後の旧区間検証: dynamic computation rule passed
+PASS AT-COMP-020 計算契約/expected_sha256 authoritative resolution: dynamic computation rule passed
+PASS AT-COMP-021 計算契約/原本PDF 1-byte完全性改変: dynamic computation rule passed
+PASS AT-COMP-022 計算契約/署名PDF 1-byte改変とmissing表現: dynamic computation rule passed
+PASS AT-COMP-023 計算契約/reviewer token digest: dynamic computation rule passed
+PASS AT-COMP-024 計算契約/access code Argon2id: dynamic computation rule passed
+PASS AT-COMP-025 計算契約/session/CSRF domain separation: dynamic computation rule passed
+PASS AT-COMP-026 計算契約/session key rotation revoke_all: dynamic computation rule passed
+PASS AT-COMP-027 計算契約/internal password/history Argon2id: dynamic computation rule passed
+PASS AT-COMP-028 計算契約/User-Agent byte-domain hash: dynamic computation rule passed
+PASS AT-COMP-029 計算契約/取引先正規化: dynamic computation rule passed
+PASS AT-COMP-030 計算契約/確認者名binding正規化: dynamic computation rule passed
+PASS AT-COMP-031 計算契約/証明書metadata抽出: dynamic computation rule passed
+PASS AT-COMP-032 計算契約/署名validation結果matrix: dynamic computation rule passed
+PASS AT-COMP-033 計算契約/生成artifact登録: dynamic computation rule passed
+PASS AT-COMP-034 計算契約/決定的evidence ZIP: dynamic computation rule passed
+PASS AT-COMP-035 計算契約/UUIDv7とUTC6 timestamp: dynamic computation rule passed
+PASS AT-COMP-036 計算契約/row_version DB強制: dynamic computation rule passed
+PASS AT-COMP-037 計算契約/pagination cursor HMAC: dynamic computation rule passed
+PASS AT-COMP-038 計算契約/派生API値の固定式: dynamic computation rule passed
+PASS AT-COMP-039 計算契約/job lease排他: dynamic computation rule passed
+PASS AT-COMP-040 計算契約/孤立metadata HMAC secret除去: dynamic computation rule passed
+SUMMARY 159/159 passed
+exit_code=0

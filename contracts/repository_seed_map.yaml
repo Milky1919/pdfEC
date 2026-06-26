@@ -1,0 +1,31 @@
+version: 3.2.0
+steps:
+- order: 1
+  source: contracts/database/schema.sql
+  target: migrations/0001_canonical_schema.sql
+  verify: sqlite3 temporary.db < migrations/0001_canonical_schema.sql
+- order: 2
+  source: contracts/computation_rules.yaml
+  target: src/pdfapp/domain/computation_rules.py
+  verify: python qa/test_computation_rules.py and generated product computation tests
+- order: 3
+  source: contracts/state_machines.yaml
+  target: src/pdfapp/domain/state_machines.py
+  verify: state contract test
+- order: 4
+  source: contracts/authorization.yaml
+  target: src/pdfapp/security/authorization.py
+  verify: authorization/OpenAPI diff=0
+- order: 5
+  source: contracts/openapi.yaml
+  target: openapi.yaml
+  verify: OpenAPI validation
+- order: 6
+  source: contracts/acceptance_tests.yaml
+  target: tests/acceptance
+  verify: 159/159 pass
+- order: 7
+  source: docker/
+  target: docker/
+  verify: Docker/Compose gates
+rule: orderを変更せず、上流契約を下流実装に合わせて弱めない。計算カラムは必ずcomputation_rules.yamlのrule IDへbindする。

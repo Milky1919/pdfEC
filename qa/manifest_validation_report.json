@@ -1,0 +1,16 @@
+{
+  "group": "manifest",
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "results": [
+    {
+      "check": "manifest",
+      "passed": true,
+      "evidence": "manifest_files=150 checksum_files=205 problems=0",
+      "details": {
+        "problems": []
+      }
+    }
+  ]
+}

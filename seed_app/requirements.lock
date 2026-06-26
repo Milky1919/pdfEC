@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pypdf
+pyhanko
+cryptography
+argon2-cffi
+reportlab
+pyyaml
+jsonschema
+pytest
+ruff
+mypy
+requests
+types-PyYAML
+PyMuPDF

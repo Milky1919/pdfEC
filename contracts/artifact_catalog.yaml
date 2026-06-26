@@ -1,0 +1,34 @@
+version: 3.2.0
+artifact_types:
+- original_pdf
+- signed_pdf
+- metadata_snapshot
+- policy_docx
+- policy_pdf
+- export_csv
+- export_json
+- export_pdf
+- evidence_zip
+- backup_manifest
+- audit_segment
+integrity_checkable:
+- original_pdf
+- signed_pdf
+- metadata_snapshot
+- policy_docx
+- policy_pdf
+- export_csv
+- export_json
+- export_pdf
+- evidence_zip
+- backup_manifest
+- audit_segment
+download_content_types:
+  original_pdf: application/pdf
+  signed_pdf: application/pdf
+  policy_docx: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+  policy_pdf: application/pdf
+  export_csv: text/csv
+  export_json: application/json
+  export_pdf: application/pdf
+  evidence_zip: application/zip

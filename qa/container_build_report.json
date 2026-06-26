@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "exit_code": 0,
+  "validation_scope": "Dockerfile/Compose context completeness, immutable base-image references, and exact seed entrypoint smoke test as UID/GID 10001",
+  "actual_oci_daemon_build_executed": false,
+  "actual_oci_daemon_build_reason": "No Docker/Podman/Buildah/nerdctl CLI is installed in this execution environment. The product agent remains required to execute docker compose build as a product-completion gate.",
+  "oci_tools_available": {
+    "docker": false,
+    "podman": false,
+    "buildah": false,
+    "nerdctl": false
+  },
+  "dockerfile_copy": [
+    {
+      "source": "seed_app/requirements.lock",
+      "destination": "/app/requirements.lock"
+    },
+    {
+      "source": "seed_app/app",
+      "destination": "/app/app"
+    },
+    {
+      "source": "migrations",
+      "destination": "/app/migrations"
+    }
+  ],
+  "missing_copy_sources": [],
+  "python_base_image": "python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419",
+  "nginx_base_image": "nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+  "checks": {
+    "copy_sources_exist": true,
+    "python_base_digest_exact": true,
+    "nginx_base_digest_exact": true,
+    "nonroot_user_directive": true,
+    "healthcheck_defined": true,
+    "entrypoint_source_exists": true,
+    "runtime_uid_10001": true,
+    "live_200": true,
+    "ready_200_seed_incomplete": true
+  },
+  "live_response": {
+    "status": "live"
+  },
+  "ready_response": {
+    "status": "seed-ready",
+    "contract_version": "3.2.0",
+    "product_complete": false
+  },
+  "runtime_uid": 10001
+}

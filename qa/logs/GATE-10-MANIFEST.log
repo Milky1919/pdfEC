@@ -1,0 +1,4 @@
+manifest_files=150 full_checksums=205
+PASS manifest: manifest_files=150 checksum_files=205 problems=0
+SUMMARY 1/1 passed
+exit_code=0

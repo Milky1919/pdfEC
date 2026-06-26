@@ -1,0 +1,27 @@
+version: 3.2.0
+references:
+- id: REF-NTA-REGULATION
+  title: 電子取引データの訂正及び削除の防止に関する事務処理規程（法人の例）
+  publisher: 国税庁
+  url: https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/0021006-031.htm
+  accessed: '2026-06-25'
+- id: REF-NTA-QA
+  title: 電子帳簿保存法一問一答【電子取引関係】
+  publisher: 国税庁
+  url: https://www.nta.go.jp/law/joho-zeikaishaku/sonota/jirei/07denshi/02.htm
+  accessed: '2026-06-25'
+- id: REF-ADOBE-AATL
+  title: Adobe Approved Trust List
+  publisher: Adobe
+  url: https://helpx.adobe.com/acrobat/kb/approved-trust-list2.html
+  accessed: '2026-06-25'
+- id: REF-DOCKER-SECRETS
+  title: Docker Compose secrets
+  publisher: Docker
+  url: https://docs.docker.com/compose/how-tos/use-secrets/
+  accessed: '2026-06-25'
+- id: REF-OPENAPI-311
+  title: OpenAPI Specification 3.1.1
+  publisher: OpenAPI Initiative
+  url: https://spec.openapis.org/oas/v3.1.1.html
+  accessed: '2026-06-25'

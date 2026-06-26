@@ -1,0 +1,269 @@
+{
+  "version": "3.2.0",
+  "passed": true,
+  "method": "LibreOffice DOCX-to-PDF conversion plus page-by-page PyMuPDF raster comparison at scale 1.25; contact sheets manually reviewed for clipping, overlap, blank pages and mojibake.",
+  "pages_total": 30,
+  "pages_checked": 30,
+  "manual_contact_sheet_review": {
+    "completed": true,
+    "reviewed_pages": 30,
+    "issues": []
+  },
+  "documents": [
+    {
+      "key": "integrated",
+      "docx": "consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx",
+      "pdf": "consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.pdf",
+      "libreoffice_exit": 0,
+      "docx_sha256": "732c5d773a1967a6e200a92c848e2d261dd772da773cb0ae15e4239afed9bd37",
+      "pdf_sha256": "7281c8dcb849a142c123def32b8d32d86a8c2b43dd511639a4c8fb9a8b2c52cc",
+      "docx_render_pages": 20,
+      "stored_pdf_pages": 20,
+      "pages": [
+        {
+          "page": 1,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 2,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 3,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 4,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 5,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 6,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 7,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 8,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 9,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 10,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 11,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 12,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 13,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 14,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 15,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 16,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 17,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 18,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 19,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 20,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        }
+      ]
+    },
+    {
+      "key": "policy",
+      "docx": "policies/電子取引データ訂正削除防止事務処理規程.docx",
+      "pdf": "policies/電子取引データ訂正削除防止事務処理規程.pdf",
+      "libreoffice_exit": 0,
+      "docx_sha256": "806b01be5dca35a57eed2bb39093648d55ab90cf1cf03820b7f4720f7a6fd303",
+      "pdf_sha256": "9c244765bddce185ac93265a611d11998ef969b0cf1e33a8e980ed8830cd6c39",
+      "docx_render_pages": 4,
+      "stored_pdf_pages": 4,
+      "pages": [
+        {
+          "page": 1,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 2,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 3,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 4,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        }
+      ]
+    },
+    {
+      "key": "forms",
+      "docx": "forms/電子取引データ訂正削除・Legal Hold帳票.docx",
+      "pdf": "forms/電子取引データ訂正削除・Legal Hold帳票.pdf",
+      "libreoffice_exit": 0,
+      "docx_sha256": "f6a596385355e6564554269036ee8694c609a304d247325718b4719dcbbdff0e",
+      "pdf_sha256": "89e4504357c7559e77898286da43c8e2c53d1fe9ea7c87f776ba166e67441b62",
+      "docx_render_pages": 6,
+      "stored_pdf_pages": 6,
+      "pages": [
+        {
+          "page": 1,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 2,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 3,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 4,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 5,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        },
+        {
+          "page": 6,
+          "width": 745,
+          "height": 1053,
+          "pixel_mae": 0.0,
+          "identical": true
+        }
+      ]
+    }
+  ],
+  "contact_sheets": [
+    "qa/render_contacts/integrated_01-06.jpg",
+    "qa/render_contacts/integrated_07-12.jpg",
+    "qa/render_contacts/integrated_13-18.jpg",
+    "qa/render_contacts/integrated_19-20.jpg",
+    "qa/render_contacts/policy_01-04.jpg",
+    "qa/render_contacts/forms_01-06.jpg"
+  ],
+  "issues": []
+}

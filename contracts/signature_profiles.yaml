@@ -1,0 +1,31 @@
+version: 3.2.0
+profiles:
+  SELF_SIGNED_ACROBAT_COMPAT:
+    signer: pyHanko
+    digest_algorithm: sha256
+    default_pades_profile: B-B
+    certificate_source: locally generated encrypted PKCS#12
+    adobe_acrobat_behavior: certificate-based PDF signature can be inspected and cryptographically validated
+    trust_statement: self-signed certificate is not AATL trusted by default; Acrobat trust depends on explicit local trust configuration
+    display_badge: SELF-SIGNED / NOT AATL-TRUSTED
+    tsa_optional: true
+    ltv_profiles:
+    - B-LT
+    - B-LTA
+  EXTERNAL_PKCS12_AATL_READY:
+    signer: pyHanko
+    digest_algorithm: sha256
+    certificate_source: externally supplied encrypted PKCS#12
+    adobe_acrobat_behavior: trusted status may be displayed only after the end-entity chain validates to a currently trusted Adobe AATL root
+    trust_statement: AATL readiness is configuration capability, not proof that a supplied certificate is trusted
+    display_badge_before_chain_validation: EXTERNAL CERTIFICATE / TRUST NOT VERIFIED
+    required_runtime_checks:
+    - certificate chain reaches an AATL trust anchor supplied in the deployment trust store
+    - certificate validity period covers signing time
+    - keyUsage contains digitalSignature
+    - revocation status is validated according to the selected PAdES profile
+    - TSA certificate and timestamp response validate when B-T/B-LT/B-LTA is selected
+forbidden_claims:
+- self-signed signatures are Adobe AATL trusted
+- all external PKCS#12 certificates are AATL trusted
+- Acrobat Sign cloud workflow is included

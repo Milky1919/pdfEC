@@ -1,0 +1,94 @@
+name: pdfapp
+services:
+  proxy:
+    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    user: 101:101
+    ports:
+    - ${HOST_HTTP_PORT:-80}:8080
+    - ${HOST_HTTPS_PORT:-443}:8443
+    read_only: true
+    tmpfs:
+    - /var/cache/nginx:uid=101,gid=101,mode=0755
+    - /var/run:uid=101,gid=101,mode=0755
+    - /tmp:uid=101,gid=101,mode=1777
+    volumes:
+    - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+    - ${HOST_TLS_DIR:-./runtime/tls}/tls.crt:/run/tls/tls.crt:ro
+    - ${HOST_TLS_DIR:-./runtime/tls}/tls.key:/run/tls/tls.key:ro
+    depends_on:
+    - web
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
+    ports:
+    - ${HOST_WEB_PORT:-8000}:8000
+    user: 10001:10001
+    read_only: true
+    tmpfs:
+    - /tmp
+    env_file:
+    - .env
+    volumes:
+    - ${HOST_DATA_DIR:-./runtime/data}:/data
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/session_hmac_key:/run/secrets/session_hmac_key:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/token_pepper:/run/secrets/token_pepper:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+  signer:
+    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
+    command:
+    - python
+    - -m
+    - app.main
+    - signer
+    user: 10001:10001
+    network_mode: none
+    read_only: true
+    tmpfs:
+    - /tmp
+    env_file:
+    - .env
+    volumes:
+    - ${HOST_DATA_DIR:-./runtime/data}:/data
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+  worker:
+    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
+    command:
+    - python
+    - -m
+    - app.main
+    - worker
+    user: 10001:10001
+    network_mode: none
+    read_only: true
+    tmpfs:
+    - /tmp
+    env_file:
+    - .env
+    volumes:
+    - ${HOST_DATA_DIR:-./runtime/data}:/data
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true

@@ -1,0 +1,22 @@
+version: 3.2.0
+spec_pack_gate_evidence:
+- qa/logs/GATE-01-INVENTORY.log
+- qa/logs/GATE-02-CONSISTENCY.log
+- qa/logs/GATE-03-DB-INVARIANTS.log
+- qa/logs/GATE-04-CERTIFICATE.log
+- qa/logs/GATE-05-RESTORE.log
+- qa/logs/GATE-06-NGINX.log
+- qa/logs/GATE-07-ACCEPTANCE.log
+- qa/logs/GATE-08-RENDER.log
+- qa/logs/GATE-09-TRACEABILITY.log
+- qa/logs/GATE-10-MANIFEST.log
+- qa/logs/GATE-11-DETERMINISTIC-ZIP.log
+product_completion_artifacts:
+- release/source.tar.gz
+- release/image.tar
+- reports/junit.xml
+- reports/sbom.cdx.json
+- reports/vulnerability-scan.json
+- IMPLEMENTATION_COMPLETION_REPORT.md
+- IMPLEMENTATION_DECISIONS.md
+rule: spec pack gate evidence and product completion artifacts are distinct named sets; each set is complete against its own canonical contract.

@@ -1,0 +1,9 @@
+PASS BYPASS-01: invalid_change_request_transition
+PASS BYPASS-02: approval_quorum_not_met
+PASS BYPASS-03: self_approval_forbidden
+PASS BYPASS-04: approval_quorum_not_met
+PASS BYPASS-05: UNIQUE constraint failed: change_requests.document_id
+PASS BYPASS-06: approval_action_invalid_state
+PASS BYPASS-07: change_request_identity_immutable
+SUMMARY 7/7 bypass attempts rejected
+exit_code=0

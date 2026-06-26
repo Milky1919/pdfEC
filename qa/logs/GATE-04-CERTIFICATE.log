@@ -1,0 +1,2 @@
+{"ca": false, "digital_signature": true, "exit_code": 0, "openssl_version": "OpenSSL 3.0.20 7 Apr 2026 (Library: OpenSSL 3.0.20 7 Apr 2026)", "pkcs12_verified": true, "private_pem_exists": false, "rsa_bits": 3072}
+exit_code=0

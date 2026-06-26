@@ -1,0 +1,152 @@
+version: 3.2.0
+unknown_pdfapp_variable_policy: fail_startup
+application_variables:
+  PDFAPP_ENV:
+    default: production
+    enum:
+    - production
+    - development
+    - test
+  PDFAPP_TIMEZONE:
+    default: Asia/Tokyo
+    type: iana_timezone
+  PDFAPP_DATABASE_URL:
+    default: sqlite:////data/db/pdfapp.sqlite3
+  PDFAPP_DATA_ROOT:
+    default: /data
+  PDFAPP_MAX_PDF_BYTES:
+    default: 104857600
+    type: integer
+  PDFAPP_MAX_REQUEST_BYTES:
+    type: integer
+    default: 115343360
+    minimum: 104857600
+    maximum: 134217728
+  PDFAPP_MAX_PDF_PAGES:
+    default: 1000
+    type: integer
+  PDFAPP_MAX_REVIEWERS:
+    default: 100
+    type: integer
+  PDFAPP_SIGNING_TRUST_MODE:
+    default: SELF_SIGNED_ACROBAT_COMPAT
+    enum:
+    - SELF_SIGNED_ACROBAT_COMPAT
+    - EXTERNAL_PKCS12_AATL_READY
+  PDFAPP_SESSION_COOKIE_NAME:
+    default: __Host-pdfapp_session
+  PDFAPP_SESSION_COOKIE_SECURE:
+    default: true
+    type: boolean
+  PDFAPP_AUDIT_HMAC_KEYRING_DIR:
+    default: /run/secrets/audit_hmac_keyring
+    secret_directory: true
+    services:
+    - web
+    - signer
+    - worker
+    - bootstrap
+  PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE:
+    default: /run/secrets/audit_active_key_id
+    secret_file: true
+    services:
+    - web
+    - signer
+    - worker
+    - bootstrap
+  PDFAPP_SESSION_HMAC_KEY_FILE:
+    default: /run/secrets/session_hmac_key
+    secret_file: true
+    services:
+    - web
+  PDFAPP_TOKEN_PEPPER_FILE:
+    default: /run/secrets/token_pepper
+    secret_file: true
+    services:
+    - web
+  PDFAPP_SIGNING_PKCS12_FILE:
+    default: /run/secrets/signing.p12
+    secret_file: true
+    services:
+    - signer
+  PDFAPP_SIGNING_PASSPHRASE_FILE:
+    default: /run/secrets/signing_passphrase
+    secret_file: true
+    services:
+    - signer
+  PDFAPP_BOOTSTRAP_USERNAME:
+    default: admin
+    services:
+    - bootstrap
+  PDFAPP_BOOTSTRAP_PASSWORD_FILE:
+    default: /run/secrets/bootstrap_admin_password
+    secret_file: true
+    services:
+    - bootstrap
+  PDFAPP_SESSION_KEY_ROTATION_MODE:
+    default: revoke_all
+    enum:
+    - revoke_all
+compose_host_variables:
+  HOST_HTTP_PORT:
+    default: 80
+  HOST_HTTPS_PORT:
+    default: 443
+  HOST_DATA_DIR:
+    default: ./runtime/data
+  HOST_SECRET_DIR:
+    default: ./runtime/secrets
+  HOST_TLS_DIR:
+    default: ./runtime/tls
+  HOST_IMAGE_TAG:
+    default: pdfapp-seed:3.2.0
+profiles:
+  production:
+    PDFAPP_SESSION_COOKIE_NAME: __Host-pdfapp_session
+    PDFAPP_SESSION_COOKIE_SECURE: true
+    tls_required: true
+  development:
+    PDFAPP_SESSION_COOKIE_NAME: pdfapp_session_dev
+    PDFAPP_SESSION_COOKIE_SECURE: false
+    tls_required: false
+secret_material_formats:
+  audit_hmac_keyring:
+    file_name: <key_id>.key
+    key_id_pattern: ^audit-[0-9]{8}-[0-9]{3}$
+    encoding: raw bytes
+    bytes: 32
+    permissions: 0440 root:10001
+    directory_permissions: 0550 root:10001
+    consumer_rule: CR-018
+  audit_active_key_id:
+    encoding: UTF-8 key_id with optional single LF
+    permissions: 0440 root:10001
+    consumer_rule: CR-018
+  session_hmac_key:
+    encoding: raw bytes
+    bytes: 32
+    permissions: 0440 root:10001
+    consumer_rule: CR-025
+  token_pepper:
+    encoding: raw bytes
+    bytes: 32
+    permissions: 0440 root:10001
+    consumer_rule: CR-023
+service_secret_requirements:
+  web:
+  - PDFAPP_AUDIT_HMAC_KEYRING_DIR
+  - PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE
+  - PDFAPP_SESSION_HMAC_KEY_FILE
+  - PDFAPP_TOKEN_PEPPER_FILE
+  signer:
+  - PDFAPP_AUDIT_HMAC_KEYRING_DIR
+  - PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE
+  - PDFAPP_SIGNING_PKCS12_FILE
+  - PDFAPP_SIGNING_PASSPHRASE_FILE
+  worker:
+  - PDFAPP_AUDIT_HMAC_KEYRING_DIR
+  - PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE
+  bootstrap:
+  - PDFAPP_AUDIT_HMAC_KEYRING_DIR
+  - PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE
+  - PDFAPP_BOOTSTRAP_PASSWORD_FILE

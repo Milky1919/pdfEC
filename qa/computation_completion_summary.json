@@ -1,0 +1,14 @@
+{
+  "version": "3.2.0",
+  "pre_fix_contract_files": 17,
+  "gaps_found": 40,
+  "gaps_formalized": 40,
+  "dynamic_tests_total": 40,
+  "dynamic_tests_passed": 40,
+  "candidate_schema_fields": 111,
+  "candidate_fields_bound": 111,
+  "candidate_fields_unbound": 0,
+  "audit_md": "provenance/STEP1_COMPUTATION_GAP_AUDIT.md",
+  "traceability_csv": "qa/computation_gap_traceability.csv",
+  "spec_diff": "qa/COMPUTATION_SPEC_DIFF.md"
+}

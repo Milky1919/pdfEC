@@ -1,0 +1,2 @@
+{"algorithm": "ZIP_DEFLATED level=9; sorted POSIX paths; fixed 2026-06-25T00:00:00; normalized 0644/0755 modes", "build_1_sha256": "ec2ee0c4a322660a03823671de7f503f65a2ad80d574a4fae3d8ee151570babc", "build_2_sha256": "ec2ee0c4a322660a03823671de7f503f65a2ad80d574a4fae3d8ee151570babc", "exit_code": 0, "file_count": 127, "passed": true, "scope": "preflight package state before final evidence generation; the final release is rebuilt twice after all in-package evidence is frozen", "two_builds_identical": true, "zip_bytes": 1800996}
+exit_code=0

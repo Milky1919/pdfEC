@@ -1,0 +1,29 @@
+PASS AT-DB-001 foreign key enforcement: FOREIGN KEY constraint failed
+PASS AT-DB-002 current content pointer same document: current_content_version_wrong_document
+PASS AT-DB-003 current metadata pointer same document: current_metadata_version_wrong_document
+PASS AT-DB-004 content version immutable: content_version_immutable
+PASS AT-DB-005 metadata version immutable: metadata_version_immutable
+PASS AT-DB-006 signed artifact immutable: signed_artifact_immutable
+PASS AT-DB-007 reviewer name binding immutable: reviewer_name_already_bound
+PASS AT-DB-008 reviewer slot unique: UNIQUE constraint failed: reviewer_slots.content_version_id, reviewer_slots.slot_no
+PASS AT-DB-009 signing job unique per content: UNIQUE constraint failed: signing_jobs.content_version_id
+PASS AT-DB-010 all reviewers OK before signing: not_all_reviewers_ok
+PASS AT-DB-011 self approval rejected: self_approval_forbidden
+PASS AT-DB-012 normal request approval quorum: approval_quorum_not_met; positive_after_one_approver=accepted
+PASS AT-DB-013 physical purge two-person quorum: approval_quorum_not_met; positive_after_two_approvers=accepted
+PASS AT-DB-014 one active change request per document: UNIQUE constraint failed: change_requests.document_id
+PASS AT-DB-015 change request state transition: invalid_change_request_transition
+PASS AT-DB-016 change request versions same document: before_content_wrong_document
+PASS AT-DB-017 one active policy per policy code: UNIQUE constraint failed: active_policies.policy_code
+PASS AT-DB-018 legal hold append-only and valid release: legal_hold_place_missing; legal_hold_append_only
+PASS AT-DB-019 integrity history append-only: integrity_check_append_only; integrity_check_append_only
+SUMMARY 19/19 passed
+PASS BYPASS-01: invalid_change_request_transition
+PASS BYPASS-02: approval_quorum_not_met
+PASS BYPASS-03: self_approval_forbidden
+PASS BYPASS-04: approval_quorum_not_met
+PASS BYPASS-05: UNIQUE constraint failed: change_requests.document_id
+PASS BYPASS-06: approval_action_invalid_state
+PASS BYPASS-07: change_request_identity_immutable
+SUMMARY 7/7 bypass attempts rejected
+exit_code=0

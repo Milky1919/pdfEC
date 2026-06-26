@@ -1,0 +1,667 @@
+version: 3.2.0
+operation_count: 48
+roles:
+- PUBLIC
+- SYSTEM_ADMIN
+- RECORDS_MANAGER
+- CHANGE_APPROVER
+- AUDITOR
+- OPERATOR
+- REVIEWER
+operations:
+- operationId: internalAuthLogin
+  method: POST
+  path: /api/internal/auth/login
+  roles:
+  - PUBLIC
+  summary: 管理者ログイン
+  request: InternalLoginRequest
+  response: SessionInfo
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: internalAuthLogout
+  method: POST
+  path: /api/internal/auth/logout
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  - OPERATOR
+  summary: 管理者ログアウト
+  request: null
+  response: EmptyResponse
+  status: '204'
+  csrf: true
+  step_up: false
+  special: {}
+- operationId: internalAuthSession
+  method: GET
+  path: /api/internal/auth/session
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  - OPERATOR
+  summary: 管理者セッション取得
+  request: null
+  response: SessionInfo
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: internalAuthPassword
+  method: POST
+  path: /api/internal/auth/password
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  - OPERATOR
+  summary: 管理者パスワード変更
+  request: PasswordChangeRequest
+  response: EmptyResponse
+  status: '204'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: internalUsersCreate
+  method: POST
+  path: /api/internal/users
+  roles:
+  - SYSTEM_ADMIN
+  summary: 内部ユーザー作成
+  request: InternalUserCreate
+  response: InternalUser
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: internalUsersList
+  method: GET
+  path: /api/internal/users
+  roles:
+  - SYSTEM_ADMIN
+  - AUDITOR
+  summary: 内部ユーザー一覧
+  request: null
+  response: InternalUserList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: internalUsersPatch
+  method: PATCH
+  path: /api/internal/users/{user_id}
+  roles:
+  - SYSTEM_ADMIN
+  summary: 内部ユーザー更新
+  request: InternalUserPatch
+  response: InternalUser
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: documentsCreate
+  method: POST
+  path: /api/internal/documents
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: PDF・記録登録
+  request: DocumentCreateMultipart
+  response: DocumentCreated
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: documentsSearch
+  method: POST
+  path: /api/internal/documents/search
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 記録検索
+  request: DocumentSearchRequest
+  response: DocumentSearchResult
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: documentsGet
+  method: GET
+  path: /api/internal/documents/{document_id}
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 記録詳細
+  request: null
+  response: DocumentDetail
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: documentEventsList
+  method: GET
+  path: /api/internal/documents/{document_id}/events
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 文書イベント一覧
+  request: null
+  response: AuditEventList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: contentOriginalDownload
+  method: GET
+  path: /api/internal/documents/{document_id}/versions/{version_id}/original
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 原本PDF取得
+  request: null
+  response: PdfBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    range: true
+- operationId: contentSignedDownload
+  method: GET
+  path: /api/internal/documents/{document_id}/versions/{version_id}/signed
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 署名済みPDF取得
+  request: null
+  response: PdfBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    range: true
+- operationId: reviewerCredentialsReset
+  method: POST
+  path: /api/internal/documents/{document_id}/reviewer-credentials
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 確認者資格情報再発行
+  request: ReviewerCredentialResetRequest
+  response: ReviewerCredentialIssue
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: signingRetry
+  method: POST
+  path: /api/internal/documents/{document_id}/signing/retry
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - OPERATOR
+  summary: 署名再試行
+  request: SigningRetryRequest
+  response: SigningJob
+  status: '202'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: integrityCheckCreate
+  method: POST
+  path: /api/internal/documents/{document_id}/integrity-checks
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - AUDITOR
+  - OPERATOR
+  summary: 完全性検査開始
+  request: IntegrityCheckRequest
+  response: IntegrityCheck
+  status: '202'
+  csrf: true
+  step_up: false
+  special: {}
+- operationId: integrityChecksList
+  method: GET
+  path: /api/internal/documents/{document_id}/integrity-checks
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - AUDITOR
+  summary: 完全性検査一覧
+  request: null
+  response: IntegrityCheckList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: legalHoldPlace
+  method: POST
+  path: /api/internal/documents/{document_id}/legal-holds
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: Legal Hold設定
+  request: LegalHoldCreate
+  response: LegalHoldEvent
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: legalHoldsList
+  method: GET
+  path: /api/internal/documents/{document_id}/legal-holds
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: Legal Hold一覧
+  request: null
+  response: LegalHoldEventList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: legalHoldRelease
+  method: POST
+  path: /api/internal/documents/{document_id}/legal-holds/{hold_id}/release
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: Legal Hold解除
+  request: LegalHoldRelease
+  response: LegalHoldEvent
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: changeRequestCreate
+  method: POST
+  path: /api/internal/documents/{document_id}/change-requests
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 訂正削除申請作成
+  request: ChangeRequestCreate
+  response: ChangeRequest
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: changeRequestsList
+  method: GET
+  path: /api/internal/change-requests
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 訂正削除申請一覧
+  request: null
+  response: ChangeRequestList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: changeRequestGet
+  method: GET
+  path: /api/internal/change-requests/{request_id}
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 訂正削除申請詳細
+  request: null
+  response: ChangeRequest
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: changeRequestReplacementPdfPut
+  method: PUT
+  path: /api/internal/change-requests/{request_id}/replacement-pdf
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 訂正版PDF投入
+  request: PdfBinary
+  response: CorrectionPayload
+  status: '200'
+  csrf: true
+  step_up: true
+  special:
+    raw_pdf_upload: true
+    if_match: true
+- operationId: changeRequestSubmit
+  method: POST
+  path: /api/internal/change-requests/{request_id}/submit
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 訂正削除申請提出
+  request: ActionReason
+  response: ChangeRequest
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: changeRequestApprove
+  method: POST
+  path: /api/internal/change-requests/{request_id}/approve
+  roles:
+  - CHANGE_APPROVER
+  summary: 訂正削除申請承認
+  request: ActionReason
+  response: ChangeRequest
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: changeRequestReject
+  method: POST
+  path: /api/internal/change-requests/{request_id}/reject
+  roles:
+  - CHANGE_APPROVER
+  summary: 訂正削除申請却下
+  request: ActionReason
+  response: ChangeRequest
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: changeRequestCancel
+  method: POST
+  path: /api/internal/change-requests/{request_id}/cancel
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 訂正削除申請取消
+  request: ActionReason
+  response: ChangeRequest
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: changeRequestExecute
+  method: POST
+  path: /api/internal/change-requests/{request_id}/execute
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - OPERATOR
+  summary: 訂正削除実行
+  request: ActionReason
+  response: ChangeRequest
+  status: '202'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: policyCreate
+  method: POST
+  path: /api/internal/policies
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 規程登録
+  request: PolicyMultipart
+  response: PolicyDocument
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: policiesList
+  method: GET
+  path: /api/internal/policies
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 規程一覧
+  request: null
+  response: PolicyDocumentList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: policyGet
+  method: GET
+  path: /api/internal/policies/{policy_id}
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 規程詳細
+  request: null
+  response: PolicyDocument
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: policyActivate
+  method: POST
+  path: /api/internal/policies/{policy_id}/activate
+  roles:
+  - SYSTEM_ADMIN
+  summary: 規程有効化
+  request: PolicyActivateRequest
+  response: PolicyActivation
+  status: '200'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: policyDownload
+  method: GET
+  path: /api/internal/policies/{policy_id}/download
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - CHANGE_APPROVER
+  - AUDITOR
+  summary: 規程ファイル取得
+  request: null
+  response: PolicyBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: exportCreate
+  method: POST
+  path: /api/internal/exports
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - AUDITOR
+  summary: 出力ジョブ作成
+  request: ExportCreateRequest
+  response: ExportJob
+  status: '202'
+  csrf: true
+  step_up: false
+  special: {}
+- operationId: exportsList
+  method: GET
+  path: /api/internal/exports
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - AUDITOR
+  summary: 出力ジョブ一覧
+  request: null
+  response: ExportJobList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: exportGet
+  method: GET
+  path: /api/internal/exports/{export_id}
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - AUDITOR
+  summary: 出力ジョブ詳細
+  request: null
+  response: ExportJob
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: exportDownload
+  method: GET
+  path: /api/internal/exports/{export_id}/download
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  - AUDITOR
+  summary: 出力成果物取得
+  request: null
+  response: ExportBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: auditEventsSearch
+  method: GET
+  path: /api/internal/audit-events
+  roles:
+  - SYSTEM_ADMIN
+  - AUDITOR
+  summary: 監査ログ検索
+  request: null
+  response: AuditEventList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: readinessGet
+  method: GET
+  path: /api/internal/health/ready
+  roles:
+  - PUBLIC
+  summary: システムreadiness
+  request: null
+  response: Readiness
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: reviewerAuthLogin
+  method: POST
+  path: /api/reviewer/auth/login
+  roles:
+  - PUBLIC
+  summary: 確認者ログイン
+  request: ReviewerLoginRequest
+  response: ReviewerSession
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: reviewerAuthLogout
+  method: POST
+  path: /api/reviewer/auth/logout
+  roles:
+  - REVIEWER
+  summary: 確認者ログアウト
+  request: null
+  response: EmptyResponse
+  status: '204'
+  csrf: true
+  step_up: false
+  special: {}
+- operationId: reviewerAuthSession
+  method: GET
+  path: /api/reviewer/auth/session
+  roles:
+  - REVIEWER
+  summary: 確認者セッション取得
+  request: null
+  response: ReviewerSession
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: reviewerPdfGet
+  method: GET
+  path: /api/reviewer/pdf
+  roles:
+  - REVIEWER
+  summary: 確認用PDF閲覧
+  request: null
+  response: PdfBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    range: true
+- operationId: reviewerDecisionPut
+  method: PUT
+  path: /api/reviewer/decision
+  roles:
+  - REVIEWER
+  summary: OK登録
+  request: ReviewerDecisionRequest
+  response: ReviewerDecision
+  status: '200'
+  csrf: true
+  step_up: false
+  special: {}
+- operationId: reviewerDecisionDelete
+  method: DELETE
+  path: /api/reviewer/decision
+  roles:
+  - REVIEWER
+  summary: OK取消
+  request: null
+  response: ReviewerDecision
+  status: '200'
+  csrf: true
+  step_up: false
+  special: {}
+- operationId: reviewerSignedPdfGet
+  method: GET
+  path: /api/reviewer/signed-pdf
+  roles:
+  - REVIEWER
+  summary: 署名済みPDF取得
+  request: null
+  response: PdfBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    range: true
+- operationId: reviewerEventsGet
+  method: GET
+  path: /api/reviewer/events
+  roles:
+  - REVIEWER
+  summary: 進捗SSE
+  request: null
+  response: SseStream
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    sse: true

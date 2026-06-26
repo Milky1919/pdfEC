@@ -1,0 +1,8 @@
+﻿id,control,sql,params,expected_error,actual_error,passed
+BYPASS-01,draft→approved直接更新,"UPDATE change_requests SET state='approved',row_version=row_version+1,updated_at=? WHERE id='cr1'","[""2026-06-25T00:00:00+09:00""]",invalid_change_request_transition,invalid_change_request_transition,True
+BYPASS-02,承認actionなしのapproved更新,"UPDATE change_requests SET state='approved',row_version=row_version+1,updated_at=? WHERE id='cr1'","[""2026-06-25T00:00:00+09:00""]",approval_quorum_not_met,approval_quorum_not_met,True
+BYPASS-03,申請者の自己承認action,"INSERT INTO change_request_actions(id,change_request_id,actor_user_id,action_type,reason,action_at) VALUES('self','cr1','u_req','approve','valid reason',?)","[""2026-06-25T00:00:00+09:00""]",self_approval_forbidden,self_approval_forbidden,True
+BYPASS-04,physical_purgeを1名だけで承認,"UPDATE change_requests SET state='approved',row_version=row_version+1,updated_at=? WHERE id='cr1'","[""2026-06-25T00:00:00+09:00""]",approval_quorum_not_met,approval_quorum_not_met,True
+BYPASS-05,同一文書の異種active申請,"UPDATE change_requests SET state='submitted',row_version=row_version+1,updated_at=? WHERE id='cr2'","[""2026-06-25T00:00:00+09:00""]",UNIQUE,UNIQUE constraint failed: change_requests.document_id,True
+BYPASS-06,draft状態で承認actionを先入れ,"INSERT INTO change_request_actions(id,change_request_id,actor_user_id,action_type,reason,action_at) VALUES('early','cr1','u_a1','approve','valid reason',?)","[""2026-06-25T00:00:00+09:00""]",approval_action_invalid_state,approval_action_invalid_state,True
+BYPASS-07,申請者を後から差替え,"UPDATE change_requests SET requested_by='u_a1',row_version=row_version+1,updated_at=? WHERE id='cr1'","[""2026-06-25T00:00:00+09:00""]",change_request_identity_immutable,change_request_identity_immutable,True

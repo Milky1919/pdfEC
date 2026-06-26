@@ -1,0 +1,3 @@
+PASS findings: rows=68 source=68 unresolved=0 missing_evidence=0
+SUMMARY 1/1 passed
+exit_code=0

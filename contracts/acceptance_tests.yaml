@@ -1,0 +1,2924 @@
+version: 3.2.0
+test_count: 159
+test_scope: 正本パッケージの実行可能性・相互整合性・DB統制・40計算契約の動的改変検知。生成製品は同じIDと判定式をE2Eへ実装して再実行する。
+required_fields:
+- given
+- when
+- then
+- input
+- expected
+- assertion
+- executor
+tests:
+- id: AT-DB-001
+  category: DB外部キー
+  requirement_id: FR-REC-003
+  given: PRAGMA foreign_keys=ONでd1/d2だけが存在する一時SQLite
+  when: 存在しないdocument_id=missingのcontent_versionをINSERTする
+  then: SQLがFOREIGN KEY constraint failedで拒否される [AT-DB-001]
+  input:
+    sql_case: missing_document_fk
+  expected:
+    accepted: false
+    error_contains: FOREIGN KEY
+  assertion: result.passed == true and result.id == "AT-DB-001" and test.id == "AT-DB-001"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-001
+- id: AT-DB-002
+  category: current content同一文書
+  requirement_id: FR-REC-003
+  given: d1.current_content=cv1、cv2はd2所属
+  when: d1.current_content_version_idをcv2へUPDATEしrow_versionを+1する
+  then: triggerがcurrent_content_version_wrong_documentで拒否する [AT-DB-002]
+  input:
+    document_id: d1
+    candidate: cv2
+  expected:
+    accepted: false
+    error: current_content_version_wrong_document
+  assertion: result.passed == true and result.id == "AT-DB-002" and test.id == "AT-DB-002"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-002
+- id: AT-DB-003
+  category: current metadata同一文書
+  requirement_id: FR-REC-003
+  given: d1.current_metadata=mv1、mv2はd2所属
+  when: d1.current_metadata_version_idをmv2へUPDATEしrow_versionを+1する
+  then: triggerがcurrent_metadata_version_wrong_documentで拒否する [AT-DB-003]
+  input:
+    document_id: d1
+    candidate: mv2
+  expected:
+    accepted: false
+    error: current_metadata_version_wrong_document
+  assertion: result.passed == true and result.id == "AT-DB-003" and test.id == "AT-DB-003"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-003
+- id: AT-DB-004
+  category: 原本版不変
+  requirement_id: FR-HASH-001
+  given: cv1.original_sha256が64桁a
+  when: cv1.original_sha256を64桁bへUPDATEする
+  then: triggerがcontent_version_immutableで拒否する [AT-DB-004]
+  input:
+    content_version_id: cv1
+    new_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  expected:
+    accepted: false
+    error: content_version_immutable
+  assertion: result.passed == true and result.id == "AT-DB-004" and test.id == "AT-DB-004"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-004
+- id: AT-DB-005
+  category: メタデータ版不変
+  requirement_id: FR-HASH-001
+  given: mv1が保存済み
+  when: mv1.metadata_jsonをUPDATEする
+  then: triggerがmetadata_version_immutableで拒否する [AT-DB-005]
+  input:
+    metadata_version_id: mv1
+    metadata_json: '{}'
+  expected:
+    accepted: false
+    error: metadata_version_immutable
+  assertion: result.passed == true and result.id == "AT-DB-005" and test.id == "AT-DB-005"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-005
+- id: AT-DB-006
+  category: 署名成果物不変
+  requirement_id: FR-SIG-001
+  given: cv1.signed_pathがa.pdfで確定済み
+  when: signed_pathをb.pdfへUPDATEする
+  then: triggerがsigned_artifact_immutableで拒否する [AT-DB-006]
+  input:
+    content_version_id: cv1
+    new_path: /data/blobs/signed/b.pdf
+  expected:
+    accepted: false
+    error: signed_artifact_immutable
+  assertion: result.passed == true and result.id == "AT-DB-006" and test.id == "AT-DB-006"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-006
+- id: AT-DB-007
+  category: 確認者名binding
+  requirement_id: FR-REV-001
+  given: reviewer r1がaliceへ初回binding済み
+  when: bound_name_normalizedをbobへUPDATEする
+  then: triggerがreviewer_name_already_boundで拒否する [AT-DB-007]
+  input:
+    reviewer_slot_id: r1
+    new_name: bob
+  expected:
+    accepted: false
+    error: reviewer_name_already_bound
+  assertion: result.passed == true and result.id == "AT-DB-007" and test.id == "AT-DB-007"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-007
+- id: AT-DB-008
+  category: 確認枠一意
+  requirement_id: FR-REV-001
+  given: cv1のslot_no=1が存在する
+  when: 同じcv1/slot_no=1を再INSERTする
+  then: UNIQUE制約が拒否する [AT-DB-008]
+  input:
+    content_version_id: cv1
+    slot_no: 1
+  expected:
+    accepted: false
+    error_contains: UNIQUE
+  assertion: result.passed == true and result.id == "AT-DB-008" and test.id == "AT-DB-008"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-008
+- id: AT-DB-009
+  category: 署名ジョブ一意
+  requirement_id: FR-SIG-001
+  given: cv1のsigning_job j1が存在する
+  when: cv1へ2件目j2をINSERTする
+  then: UNIQUE制約が拒否する [AT-DB-009]
+  input:
+    content_version_id: cv1
+    job_id: j2
+  expected:
+    accepted: false
+    error_contains: UNIQUE
+  assertion: result.passed == true and result.id == "AT-DB-009" and test.id == "AT-DB-009"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-009
+- id: AT-DB-010
+  category: 全員OK
+  requirement_id: FR-SIG-001
+  given: reviewer_count=2でr1だけok_at設定済み
+  when: cv1をapprovedからsigningへUPDATEする
+  then: triggerがnot_all_reviewers_okで拒否する [AT-DB-010]
+  input:
+    content_version_id: cv1
+    ok_count: 1
+    required: 2
+  expected:
+    accepted: false
+    error: not_all_reviewers_ok
+  assertion: result.passed == true and result.id == "AT-DB-010" and test.id == "AT-DB-010"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-010
+- id: AT-DB-011
+  category: 自己承認禁止
+  requirement_id: FR-REC-003
+  given: cr1.requested_by=u_reqでunder_review
+  when: u_reqがapprove actionをINSERTする
+  then: triggerがself_approval_forbiddenで拒否する [AT-DB-011]
+  input:
+    request_id: cr1
+    actor: u_req
+    action: approve
+  expected:
+    accepted: false
+    error: self_approval_forbidden
+  assertion: result.passed == true and result.id == "AT-DB-011" and test.id == "AT-DB-011"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-011
+- id: AT-DB-012
+  category: 通常申請承認定足数
+  requirement_id: FR-REC-003
+  given: logical_delete cr1がunder_reviewで承認0件
+  when: cr1.stateをapprovedへ直接UPDATE後、u_a1承認を追加して再UPDATEする
+  then: 0件時はapproval_quorum_not_met、1名承認後だけ成功する [AT-DB-012]
+  input:
+    request_id: cr1
+    required_approvers: 1
+  expected:
+    first_accepted: false
+    error: approval_quorum_not_met
+    after_one_approver: true
+  assertion: result.passed == true and result.id == "AT-DB-012" and test.id == "AT-DB-012"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-012
+- id: AT-DB-013
+  category: 物理削除二者承認
+  requirement_id: FR-REC-003
+  given: physical_purge cr1がunder_reviewかつ保持期限経過
+  when: 1名承認でapprovedへUPDATE後、別の2人目を追加して再UPDATEする
+  then: 1名時はapproval_quorum_not_met、異なる2名後だけ成功する [AT-DB-013]
+  input:
+    request_id: cr1
+    required_approvers: 2
+  expected:
+    first_accepted: false
+    error: approval_quorum_not_met
+    after_two_approvers: true
+  assertion: result.passed == true and result.id == "AT-DB-013" and test.id == "AT-DB-013"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-013
+- id: AT-DB-014
+  category: 競合申請排他
+  requirement_id: FR-REC-003
+  given: d1にsubmitted logical_delete cr1が存在する
+  when: d1のmetadata_correction cr2をsubmittedへ遷移する
+  then: request_typeに依存せずUNIQUE(document_id)が拒否する [AT-DB-014]
+  input:
+    document_id: d1
+    existing_type: logical_delete
+    new_type: metadata_correction
+  expected:
+    accepted: false
+    error_contains: UNIQUE
+  assertion: result.passed == true and result.id == "AT-DB-014" and test.id == "AT-DB-014"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-014
+- id: AT-DB-015
+  category: 申請状態遷移
+  requirement_id: FR-REC-001
+  given: cr1.state=draft
+  when: cr1.stateをapprovedへ直接UPDATEする
+  then: triggerがinvalid_change_request_transitionで拒否する [AT-DB-015]
+  input:
+    request_id: cr1
+    from: draft
+    to: approved
+  expected:
+    accepted: false
+    error: invalid_change_request_transition
+  assertion: result.passed == true and result.id == "AT-DB-015" and test.id == "AT-DB-015"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-015
+- id: AT-DB-016
+  category: 申請版同一文書
+  requirement_id: FR-REC-001
+  given: cv2はd2所属
+  when: d1の申請before_content_version_idへcv2を指定してINSERTする
+  then: triggerがbefore_content_wrong_documentで拒否する [AT-DB-016]
+  input:
+    document_id: d1
+    before_content_version_id: cv2
+  expected:
+    accepted: false
+    error: before_content_wrong_document
+  assertion: result.passed == true and result.id == "AT-DB-016" and test.id == "AT-DB-016"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-016
+- id: AT-DB-017
+  category: 有効規程一意
+  requirement_id: FR-POL-001
+  given: POL-Aのp1がactive_policiesに存在する
+  when: 同じPOL-Aのp2をactive_policiesへINSERTする
+  then: PRIMARY KEY/UNIQUE制約が拒否する [AT-DB-017]
+  input:
+    policy_code: POL-A
+    existing: p1
+    candidate: p2
+  expected:
+    accepted: false
+    error_contains: UNIQUE
+  assertion: result.passed == true and result.id == "AT-DB-017" and test.id == "AT-DB-017"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-017
+- id: AT-DB-018
+  category: Legal Hold追記専用
+  requirement_id: FR-REC-004
+  given: hold h1のplaceイベントが未作成
+  when: releaseを先にINSERTし、その後placeイベントのUPDATEを試す
+  then: releaseはlegal_hold_place_missing、UPDATEはlegal_hold_append_onlyで拒否する [AT-DB-018]
+  input:
+    hold_id: h1
+  expected:
+    release_error: legal_hold_place_missing
+    update_error: legal_hold_append_only
+  assertion: result.passed == true and result.id == "AT-DB-018" and test.id == "AT-DB-018"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-018
+- id: AT-DB-019
+  category: 完全性履歴追記専用
+  requirement_id: FR-HASH-001
+  given: integrity_check i1が保存済み
+  when: i1のUPDATEとDELETEを実行する
+  then: 両方がintegrity_check_append_onlyで拒否する [AT-DB-019]
+  input:
+    integrity_check_id: i1
+  expected:
+    update_error: integrity_check_append_only
+    delete_error: integrity_check_append_only
+  assertion: result.passed == true and result.id == "AT-DB-019" and test.id == "AT-DB-019"
+  executor:
+    kind: db_invariant
+    result_id: AT-DB-019
+- id: AT-API-001
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalAuthLoginがPOST /api/internal/auth/loginとして定義され、許可ロールがPUBLIC
+  when: openapi.yamlの/api/internal/auth/login postを取得する
+  then: operationId、x-roles、security、request schema=InternalLoginRequest、success=200、response=SessionInfoが完全一致する [AT-API-001]
+  input: &id001
+    operationId: internalAuthLogin
+    method: POST
+    path: /api/internal/auth/login
+    roles:
+    - PUBLIC
+    request_schema: InternalLoginRequest
+    success_status: '200'
+    response_schema: SessionInfo
+  expected: *id001
+  assertion: result.passed == true and actual.operationId == "internalAuthLogin" and actual.method == "POST" and actual.path == "/api/internal/auth/login" and actual.problems == [] and
+    test.id == "AT-API-001"
+  executor:
+    kind: api_contract
+    operation_id: internalAuthLogin
+- id: AT-API-002
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalAuthLogoutがPOST /api/internal/auth/logoutとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR|OPERATOR
+  when: openapi.yamlの/api/internal/auth/logout postを取得する
+  then: operationId、x-roles、security、request schema=none、success=204、response=EmptyResponseが完全一致する [AT-API-002]
+  input: &id002
+    operationId: internalAuthLogout
+    method: POST
+    path: /api/internal/auth/logout
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    - OPERATOR
+    request_schema: null
+    success_status: '204'
+    response_schema: EmptyResponse
+  expected: *id002
+  assertion: result.passed == true and actual.operationId == "internalAuthLogout" and actual.method == "POST" and actual.path == "/api/internal/auth/logout" and actual.problems == []
+    and test.id == "AT-API-002"
+  executor:
+    kind: api_contract
+    operation_id: internalAuthLogout
+- id: AT-API-003
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalAuthSessionがGET /api/internal/auth/sessionとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR|OPERATOR
+  when: openapi.yamlの/api/internal/auth/session getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=SessionInfoが完全一致する [AT-API-003]
+  input: &id003
+    operationId: internalAuthSession
+    method: GET
+    path: /api/internal/auth/session
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    - OPERATOR
+    request_schema: null
+    success_status: '200'
+    response_schema: SessionInfo
+  expected: *id003
+  assertion: result.passed == true and actual.operationId == "internalAuthSession" and actual.method == "GET" and actual.path == "/api/internal/auth/session" and actual.problems == []
+    and test.id == "AT-API-003"
+  executor:
+    kind: api_contract
+    operation_id: internalAuthSession
+- id: AT-API-004
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalAuthPasswordがPOST /api/internal/auth/passwordとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR|OPERATOR
+  when: openapi.yamlの/api/internal/auth/password postを取得する
+  then: operationId、x-roles、security、request schema=PasswordChangeRequest、success=204、response=EmptyResponseが完全一致する [AT-API-004]
+  input: &id004
+    operationId: internalAuthPassword
+    method: POST
+    path: /api/internal/auth/password
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    - OPERATOR
+    request_schema: PasswordChangeRequest
+    success_status: '204'
+    response_schema: EmptyResponse
+  expected: *id004
+  assertion: result.passed == true and actual.operationId == "internalAuthPassword" and actual.method == "POST" and actual.path == "/api/internal/auth/password" and actual.problems ==
+    [] and test.id == "AT-API-004"
+  executor:
+    kind: api_contract
+    operation_id: internalAuthPassword
+- id: AT-API-005
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalUsersCreateがPOST /api/internal/usersとして定義され、許可ロールがSYSTEM_ADMIN
+  when: openapi.yamlの/api/internal/users postを取得する
+  then: operationId、x-roles、security、request schema=InternalUserCreate、success=201、response=InternalUserが完全一致する [AT-API-005]
+  input: &id005
+    operationId: internalUsersCreate
+    method: POST
+    path: /api/internal/users
+    roles:
+    - SYSTEM_ADMIN
+    request_schema: InternalUserCreate
+    success_status: '201'
+    response_schema: InternalUser
+  expected: *id005
+  assertion: result.passed == true and actual.operationId == "internalUsersCreate" and actual.method == "POST" and actual.path == "/api/internal/users" and actual.problems == [] and
+    test.id == "AT-API-005"
+  executor:
+    kind: api_contract
+    operation_id: internalUsersCreate
+- id: AT-API-006
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalUsersListがGET /api/internal/usersとして定義され、許可ロールがSYSTEM_ADMIN|AUDITOR
+  when: openapi.yamlの/api/internal/users getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=InternalUserListが完全一致する [AT-API-006]
+  input: &id006
+    operationId: internalUsersList
+    method: GET
+    path: /api/internal/users
+    roles:
+    - SYSTEM_ADMIN
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: InternalUserList
+  expected: *id006
+  assertion: result.passed == true and actual.operationId == "internalUsersList" and actual.method == "GET" and actual.path == "/api/internal/users" and actual.problems == [] and test.id
+    == "AT-API-006"
+  executor:
+    kind: api_contract
+    operation_id: internalUsersList
+- id: AT-API-007
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにinternalUsersPatchがPATCH /api/internal/users/{user_id}として定義され、許可ロールがSYSTEM_ADMIN
+  when: openapi.yamlの/api/internal/users/{user_id} patchを取得する
+  then: operationId、x-roles、security、request schema=InternalUserPatch、success=200、response=InternalUserが完全一致する [AT-API-007]
+  input: &id007
+    operationId: internalUsersPatch
+    method: PATCH
+    path: /api/internal/users/{user_id}
+    roles:
+    - SYSTEM_ADMIN
+    request_schema: InternalUserPatch
+    success_status: '200'
+    response_schema: InternalUser
+  expected: *id007
+  assertion: result.passed == true and actual.operationId == "internalUsersPatch" and actual.method == "PATCH" and actual.path == "/api/internal/users/{user_id}" and actual.problems
+    == [] and test.id == "AT-API-007"
+  executor:
+    kind: api_contract
+    operation_id: internalUsersPatch
+- id: AT-API-008
+  category: OpenAPI/認可
+  requirement_id: FR-DOC-001
+  given: authorization.yamlにdocumentsCreateがPOST /api/internal/documentsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents postを取得する
+  then: operationId、x-roles、security、request schema=DocumentCreateMultipart、success=201、response=DocumentCreatedが完全一致する [AT-API-008]
+  input: &id008
+    operationId: documentsCreate
+    method: POST
+    path: /api/internal/documents
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: DocumentCreateMultipart
+    success_status: '201'
+    response_schema: DocumentCreated
+  expected: *id008
+  assertion: result.passed == true and actual.operationId == "documentsCreate" and actual.method == "POST" and actual.path == "/api/internal/documents" and actual.problems == [] and
+    test.id == "AT-API-008"
+  executor:
+    kind: api_contract
+    operation_id: documentsCreate
+- id: AT-API-009
+  category: OpenAPI/認可
+  requirement_id: FR-SRCH-001
+  given: authorization.yamlにdocumentsSearchがPOST /api/internal/documents/searchとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/search postを取得する
+  then: operationId、x-roles、security、request schema=DocumentSearchRequest、success=200、response=DocumentSearchResultが完全一致する [AT-API-009]
+  input: &id009
+    operationId: documentsSearch
+    method: POST
+    path: /api/internal/documents/search
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: DocumentSearchRequest
+    success_status: '200'
+    response_schema: DocumentSearchResult
+  expected: *id009
+  assertion: result.passed == true and actual.operationId == "documentsSearch" and actual.method == "POST" and actual.path == "/api/internal/documents/search" and actual.problems ==
+    [] and test.id == "AT-API-009"
+  executor:
+    kind: api_contract
+    operation_id: documentsSearch
+- id: AT-API-010
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにdocumentsGetがGET /api/internal/documents/{document_id}として定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/{document_id} getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=DocumentDetailが完全一致する [AT-API-010]
+  input: &id010
+    operationId: documentsGet
+    method: GET
+    path: /api/internal/documents/{document_id}
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: DocumentDetail
+  expected: *id010
+  assertion: result.passed == true and actual.operationId == "documentsGet" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}" and actual.problems
+    == [] and test.id == "AT-API-010"
+  executor:
+    kind: api_contract
+    operation_id: documentsGet
+- id: AT-API-011
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにdocumentEventsListがGET /api/internal/documents/{document_id}/eventsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/events getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=AuditEventListが完全一致する [AT-API-011]
+  input: &id011
+    operationId: documentEventsList
+    method: GET
+    path: /api/internal/documents/{document_id}/events
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: AuditEventList
+  expected: *id011
+  assertion: result.passed == true and actual.operationId == "documentEventsList" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}/events" and actual.problems
+    == [] and test.id == "AT-API-011"
+  executor:
+    kind: api_contract
+    operation_id: documentEventsList
+- id: AT-API-012
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにcontentOriginalDownloadがGET /api/internal/documents/{document_id}/versions/{version_id}/originalとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/versions/{version_id}/original getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PdfBinaryが完全一致する [AT-API-012]
+  input: &id012
+    operationId: contentOriginalDownload
+    method: GET
+    path: /api/internal/documents/{document_id}/versions/{version_id}/original
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: PdfBinary
+  expected: *id012
+  assertion: result.passed == true and actual.operationId == "contentOriginalDownload" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}/versions/{version_id}/original"
+    and actual.problems == [] and test.id == "AT-API-012"
+  executor:
+    kind: api_contract
+    operation_id: contentOriginalDownload
+- id: AT-API-013
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにcontentSignedDownloadがGET /api/internal/documents/{document_id}/versions/{version_id}/signedとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/versions/{version_id}/signed getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PdfBinaryが完全一致する [AT-API-013]
+  input: &id013
+    operationId: contentSignedDownload
+    method: GET
+    path: /api/internal/documents/{document_id}/versions/{version_id}/signed
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: PdfBinary
+  expected: *id013
+  assertion: result.passed == true and actual.operationId == "contentSignedDownload" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}/versions/{version_id}/signed"
+    and actual.problems == [] and test.id == "AT-API-013"
+  executor:
+    kind: api_contract
+    operation_id: contentSignedDownload
+- id: AT-API-014
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerCredentialsResetがPOST /api/internal/documents/{document_id}/reviewer-credentialsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/reviewer-credentials postを取得する
+  then: operationId、x-roles、security、request schema=ReviewerCredentialResetRequest、success=200、response=ReviewerCredentialIssueが完全一致する [AT-API-014]
+  input: &id014
+    operationId: reviewerCredentialsReset
+    method: POST
+    path: /api/internal/documents/{document_id}/reviewer-credentials
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: ReviewerCredentialResetRequest
+    success_status: '200'
+    response_schema: ReviewerCredentialIssue
+  expected: *id014
+  assertion: result.passed == true and actual.operationId == "reviewerCredentialsReset" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/reviewer-credentials"
+    and actual.problems == [] and test.id == "AT-API-014"
+  executor:
+    kind: api_contract
+    operation_id: reviewerCredentialsReset
+- id: AT-API-015
+  category: OpenAPI/認可
+  requirement_id: FR-SIG-001
+  given: authorization.yamlにsigningRetryがPOST /api/internal/documents/{document_id}/signing/retryとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|OPERATOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/signing/retry postを取得する
+  then: operationId、x-roles、security、request schema=SigningRetryRequest、success=202、response=SigningJobが完全一致する [AT-API-015]
+  input: &id015
+    operationId: signingRetry
+    method: POST
+    path: /api/internal/documents/{document_id}/signing/retry
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - OPERATOR
+    request_schema: SigningRetryRequest
+    success_status: '202'
+    response_schema: SigningJob
+  expected: *id015
+  assertion: result.passed == true and actual.operationId == "signingRetry" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/signing/retry" and actual.problems
+    == [] and test.id == "AT-API-015"
+  executor:
+    kind: api_contract
+    operation_id: signingRetry
+- id: AT-API-016
+  category: OpenAPI/認可
+  requirement_id: FR-HASH-001
+  given: authorization.yamlにintegrityCheckCreateがPOST /api/internal/documents/{document_id}/integrity-checksとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|AUDITOR|OPERATOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/integrity-checks postを取得する
+  then: operationId、x-roles、security、request schema=IntegrityCheckRequest、success=202、response=IntegrityCheckが完全一致する [AT-API-016]
+  input: &id016
+    operationId: integrityCheckCreate
+    method: POST
+    path: /api/internal/documents/{document_id}/integrity-checks
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - AUDITOR
+    - OPERATOR
+    request_schema: IntegrityCheckRequest
+    success_status: '202'
+    response_schema: IntegrityCheck
+  expected: *id016
+  assertion: result.passed == true and actual.operationId == "integrityCheckCreate" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/integrity-checks"
+    and actual.problems == [] and test.id == "AT-API-016"
+  executor:
+    kind: api_contract
+    operation_id: integrityCheckCreate
+- id: AT-API-017
+  category: OpenAPI/認可
+  requirement_id: FR-HASH-001
+  given: authorization.yamlにintegrityChecksListがGET /api/internal/documents/{document_id}/integrity-checksとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/integrity-checks getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=IntegrityCheckListが完全一致する [AT-API-017]
+  input: &id017
+    operationId: integrityChecksList
+    method: GET
+    path: /api/internal/documents/{document_id}/integrity-checks
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: IntegrityCheckList
+  expected: *id017
+  assertion: result.passed == true and actual.operationId == "integrityChecksList" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}/integrity-checks"
+    and actual.problems == [] and test.id == "AT-API-017"
+  executor:
+    kind: api_contract
+    operation_id: integrityChecksList
+- id: AT-API-018
+  category: OpenAPI/認可
+  requirement_id: FR-REC-004
+  given: authorization.yamlにlegalHoldPlaceがPOST /api/internal/documents/{document_id}/legal-holdsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/legal-holds postを取得する
+  then: operationId、x-roles、security、request schema=LegalHoldCreate、success=201、response=LegalHoldEventが完全一致する [AT-API-018]
+  input: &id018
+    operationId: legalHoldPlace
+    method: POST
+    path: /api/internal/documents/{document_id}/legal-holds
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: LegalHoldCreate
+    success_status: '201'
+    response_schema: LegalHoldEvent
+  expected: *id018
+  assertion: result.passed == true and actual.operationId == "legalHoldPlace" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/legal-holds" and actual.problems
+    == [] and test.id == "AT-API-018"
+  executor:
+    kind: api_contract
+    operation_id: legalHoldPlace
+- id: AT-API-019
+  category: OpenAPI/認可
+  requirement_id: FR-REC-004
+  given: authorization.yamlにlegalHoldsListがGET /api/internal/documents/{document_id}/legal-holdsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/documents/{document_id}/legal-holds getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=LegalHoldEventListが完全一致する [AT-API-019]
+  input: &id019
+    operationId: legalHoldsList
+    method: GET
+    path: /api/internal/documents/{document_id}/legal-holds
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: LegalHoldEventList
+  expected: *id019
+  assertion: result.passed == true and actual.operationId == "legalHoldsList" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}/legal-holds" and actual.problems
+    == [] and test.id == "AT-API-019"
+  executor:
+    kind: api_contract
+    operation_id: legalHoldsList
+- id: AT-API-020
+  category: OpenAPI/認可
+  requirement_id: FR-REC-004
+  given: authorization.yamlにlegalHoldReleaseがPOST /api/internal/documents/{document_id}/legal-holds/{hold_id}/releaseとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/legal-holds/{hold_id}/release postを取得する
+  then: operationId、x-roles、security、request schema=LegalHoldRelease、success=201、response=LegalHoldEventが完全一致する [AT-API-020]
+  input: &id020
+    operationId: legalHoldRelease
+    method: POST
+    path: /api/internal/documents/{document_id}/legal-holds/{hold_id}/release
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: LegalHoldRelease
+    success_status: '201'
+    response_schema: LegalHoldEvent
+  expected: *id020
+  assertion: result.passed == true and actual.operationId == "legalHoldRelease" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/legal-holds/{hold_id}/release"
+    and actual.problems == [] and test.id == "AT-API-020"
+  executor:
+    kind: api_contract
+    operation_id: legalHoldRelease
+- id: AT-API-021
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestCreateがPOST /api/internal/documents/{document_id}/change-requestsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/change-requests postを取得する
+  then: operationId、x-roles、security、request schema=ChangeRequestCreate、success=201、response=ChangeRequestが完全一致する [AT-API-021]
+  input: &id021
+    operationId: changeRequestCreate
+    method: POST
+    path: /api/internal/documents/{document_id}/change-requests
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: ChangeRequestCreate
+    success_status: '201'
+    response_schema: ChangeRequest
+  expected: *id021
+  assertion: result.passed == true and actual.operationId == "changeRequestCreate" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/change-requests"
+    and actual.problems == [] and test.id == "AT-API-021"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestCreate
+- id: AT-API-022
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestsListがGET /api/internal/change-requestsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/change-requests getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ChangeRequestListが完全一致する [AT-API-022]
+  input: &id022
+    operationId: changeRequestsList
+    method: GET
+    path: /api/internal/change-requests
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: ChangeRequestList
+  expected: *id022
+  assertion: result.passed == true and actual.operationId == "changeRequestsList" and actual.method == "GET" and actual.path == "/api/internal/change-requests" and actual.problems ==
+    [] and test.id == "AT-API-022"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestsList
+- id: AT-API-023
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestGetがGET /api/internal/change-requests/{request_id}として定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/change-requests/{request_id} getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ChangeRequestが完全一致する [AT-API-023]
+  input: &id023
+    operationId: changeRequestGet
+    method: GET
+    path: /api/internal/change-requests/{request_id}
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: ChangeRequest
+  expected: *id023
+  assertion: result.passed == true and actual.operationId == "changeRequestGet" and actual.method == "GET" and actual.path == "/api/internal/change-requests/{request_id}" and actual.problems
+    == [] and test.id == "AT-API-023"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestGet
+- id: AT-API-024
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestReplacementPdfPutがPUT /api/internal/change-requests/{request_id}/replacement-pdfとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/change-requests/{request_id}/replacement-pdf putを取得する
+  then: operationId、x-roles、security、request schema=PdfBinary、success=200、response=CorrectionPayloadが完全一致する [AT-API-024]
+  input: &id024
+    operationId: changeRequestReplacementPdfPut
+    method: PUT
+    path: /api/internal/change-requests/{request_id}/replacement-pdf
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: PdfBinary
+    success_status: '200'
+    response_schema: CorrectionPayload
+  expected: *id024
+  assertion: result.passed == true and actual.operationId == "changeRequestReplacementPdfPut" and actual.method == "PUT" and actual.path == "/api/internal/change-requests/{request_id}/replacement-pdf"
+    and actual.problems == [] and test.id == "AT-API-024"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestReplacementPdfPut
+- id: AT-API-025
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestSubmitがPOST /api/internal/change-requests/{request_id}/submitとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/change-requests/{request_id}/submit postを取得する
+  then: operationId、x-roles、security、request schema=ActionReason、success=200、response=ChangeRequestが完全一致する [AT-API-025]
+  input: &id025
+    operationId: changeRequestSubmit
+    method: POST
+    path: /api/internal/change-requests/{request_id}/submit
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: ActionReason
+    success_status: '200'
+    response_schema: ChangeRequest
+  expected: *id025
+  assertion: result.passed == true and actual.operationId == "changeRequestSubmit" and actual.method == "POST" and actual.path == "/api/internal/change-requests/{request_id}/submit"
+    and actual.problems == [] and test.id == "AT-API-025"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestSubmit
+- id: AT-API-026
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestApproveがPOST /api/internal/change-requests/{request_id}/approveとして定義され、許可ロールがCHANGE_APPROVER
+  when: openapi.yamlの/api/internal/change-requests/{request_id}/approve postを取得する
+  then: operationId、x-roles、security、request schema=ActionReason、success=200、response=ChangeRequestが完全一致する [AT-API-026]
+  input: &id026
+    operationId: changeRequestApprove
+    method: POST
+    path: /api/internal/change-requests/{request_id}/approve
+    roles:
+    - CHANGE_APPROVER
+    request_schema: ActionReason
+    success_status: '200'
+    response_schema: ChangeRequest
+  expected: *id026
+  assertion: result.passed == true and actual.operationId == "changeRequestApprove" and actual.method == "POST" and actual.path == "/api/internal/change-requests/{request_id}/approve"
+    and actual.problems == [] and test.id == "AT-API-026"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestApprove
+- id: AT-API-027
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestRejectがPOST /api/internal/change-requests/{request_id}/rejectとして定義され、許可ロールがCHANGE_APPROVER
+  when: openapi.yamlの/api/internal/change-requests/{request_id}/reject postを取得する
+  then: operationId、x-roles、security、request schema=ActionReason、success=200、response=ChangeRequestが完全一致する [AT-API-027]
+  input: &id027
+    operationId: changeRequestReject
+    method: POST
+    path: /api/internal/change-requests/{request_id}/reject
+    roles:
+    - CHANGE_APPROVER
+    request_schema: ActionReason
+    success_status: '200'
+    response_schema: ChangeRequest
+  expected: *id027
+  assertion: result.passed == true and actual.operationId == "changeRequestReject" and actual.method == "POST" and actual.path == "/api/internal/change-requests/{request_id}/reject"
+    and actual.problems == [] and test.id == "AT-API-027"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestReject
+- id: AT-API-028
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestCancelがPOST /api/internal/change-requests/{request_id}/cancelとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/change-requests/{request_id}/cancel postを取得する
+  then: operationId、x-roles、security、request schema=ActionReason、success=200、response=ChangeRequestが完全一致する [AT-API-028]
+  input: &id028
+    operationId: changeRequestCancel
+    method: POST
+    path: /api/internal/change-requests/{request_id}/cancel
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: ActionReason
+    success_status: '200'
+    response_schema: ChangeRequest
+  expected: *id028
+  assertion: result.passed == true and actual.operationId == "changeRequestCancel" and actual.method == "POST" and actual.path == "/api/internal/change-requests/{request_id}/cancel"
+    and actual.problems == [] and test.id == "AT-API-028"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestCancel
+- id: AT-API-029
+  category: OpenAPI/認可
+  requirement_id: FR-REC-001
+  given: authorization.yamlにchangeRequestExecuteがPOST /api/internal/change-requests/{request_id}/executeとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|OPERATOR
+  when: openapi.yamlの/api/internal/change-requests/{request_id}/execute postを取得する
+  then: operationId、x-roles、security、request schema=ActionReason、success=202、response=ChangeRequestが完全一致する [AT-API-029]
+  input: &id029
+    operationId: changeRequestExecute
+    method: POST
+    path: /api/internal/change-requests/{request_id}/execute
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - OPERATOR
+    request_schema: ActionReason
+    success_status: '202'
+    response_schema: ChangeRequest
+  expected: *id029
+  assertion: result.passed == true and actual.operationId == "changeRequestExecute" and actual.method == "POST" and actual.path == "/api/internal/change-requests/{request_id}/execute"
+    and actual.problems == [] and test.id == "AT-API-029"
+  executor:
+    kind: api_contract
+    operation_id: changeRequestExecute
+- id: AT-API-030
+  category: OpenAPI/認可
+  requirement_id: FR-POL-001
+  given: authorization.yamlにpolicyCreateがPOST /api/internal/policiesとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER
+  when: openapi.yamlの/api/internal/policies postを取得する
+  then: operationId、x-roles、security、request schema=PolicyMultipart、success=201、response=PolicyDocumentが完全一致する [AT-API-030]
+  input: &id030
+    operationId: policyCreate
+    method: POST
+    path: /api/internal/policies
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: PolicyMultipart
+    success_status: '201'
+    response_schema: PolicyDocument
+  expected: *id030
+  assertion: result.passed == true and actual.operationId == "policyCreate" and actual.method == "POST" and actual.path == "/api/internal/policies" and actual.problems == [] and test.id
+    == "AT-API-030"
+  executor:
+    kind: api_contract
+    operation_id: policyCreate
+- id: AT-API-031
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにpoliciesListがGET /api/internal/policiesとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/policies getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PolicyDocumentListが完全一致する [AT-API-031]
+  input: &id031
+    operationId: policiesList
+    method: GET
+    path: /api/internal/policies
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: PolicyDocumentList
+  expected: *id031
+  assertion: result.passed == true and actual.operationId == "policiesList" and actual.method == "GET" and actual.path == "/api/internal/policies" and actual.problems == [] and test.id
+    == "AT-API-031"
+  executor:
+    kind: api_contract
+    operation_id: policiesList
+- id: AT-API-032
+  category: OpenAPI/認可
+  requirement_id: FR-POL-001
+  given: authorization.yamlにpolicyGetがGET /api/internal/policies/{policy_id}として定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/policies/{policy_id} getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PolicyDocumentが完全一致する [AT-API-032]
+  input: &id032
+    operationId: policyGet
+    method: GET
+    path: /api/internal/policies/{policy_id}
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: PolicyDocument
+  expected: *id032
+  assertion: result.passed == true and actual.operationId == "policyGet" and actual.method == "GET" and actual.path == "/api/internal/policies/{policy_id}" and actual.problems == []
+    and test.id == "AT-API-032"
+  executor:
+    kind: api_contract
+    operation_id: policyGet
+- id: AT-API-033
+  category: OpenAPI/認可
+  requirement_id: FR-POL-001
+  given: authorization.yamlにpolicyActivateがPOST /api/internal/policies/{policy_id}/activateとして定義され、許可ロールがSYSTEM_ADMIN
+  when: openapi.yamlの/api/internal/policies/{policy_id}/activate postを取得する
+  then: operationId、x-roles、security、request schema=PolicyActivateRequest、success=200、response=PolicyActivationが完全一致する [AT-API-033]
+  input: &id033
+    operationId: policyActivate
+    method: POST
+    path: /api/internal/policies/{policy_id}/activate
+    roles:
+    - SYSTEM_ADMIN
+    request_schema: PolicyActivateRequest
+    success_status: '200'
+    response_schema: PolicyActivation
+  expected: *id033
+  assertion: result.passed == true and actual.operationId == "policyActivate" and actual.method == "POST" and actual.path == "/api/internal/policies/{policy_id}/activate" and actual.problems
+    == [] and test.id == "AT-API-033"
+  executor:
+    kind: api_contract
+    operation_id: policyActivate
+- id: AT-API-034
+  category: OpenAPI/認可
+  requirement_id: FR-POL-001
+  given: authorization.yamlにpolicyDownloadがGET /api/internal/policies/{policy_id}/downloadとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|CHANGE_APPROVER|AUDITOR
+  when: openapi.yamlの/api/internal/policies/{policy_id}/download getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PolicyBinaryが完全一致する [AT-API-034]
+  input: &id034
+    operationId: policyDownload
+    method: GET
+    path: /api/internal/policies/{policy_id}/download
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - CHANGE_APPROVER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: PolicyBinary
+  expected: *id034
+  assertion: result.passed == true and actual.operationId == "policyDownload" and actual.method == "GET" and actual.path == "/api/internal/policies/{policy_id}/download" and actual.problems
+    == [] and test.id == "AT-API-034"
+  executor:
+    kind: api_contract
+    operation_id: policyDownload
+- id: AT-API-035
+  category: OpenAPI/認可
+  requirement_id: FR-OUT-001
+  given: authorization.yamlにexportCreateがPOST /api/internal/exportsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|AUDITOR
+  when: openapi.yamlの/api/internal/exports postを取得する
+  then: operationId、x-roles、security、request schema=ExportCreateRequest、success=202、response=ExportJobが完全一致する [AT-API-035]
+  input: &id035
+    operationId: exportCreate
+    method: POST
+    path: /api/internal/exports
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - AUDITOR
+    request_schema: ExportCreateRequest
+    success_status: '202'
+    response_schema: ExportJob
+  expected: *id035
+  assertion: result.passed == true and actual.operationId == "exportCreate" and actual.method == "POST" and actual.path == "/api/internal/exports" and actual.problems == [] and test.id
+    == "AT-API-035"
+  executor:
+    kind: api_contract
+    operation_id: exportCreate
+- id: AT-API-036
+  category: OpenAPI/認可
+  requirement_id: FR-OUT-001
+  given: authorization.yamlにexportsListがGET /api/internal/exportsとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|AUDITOR
+  when: openapi.yamlの/api/internal/exports getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ExportJobListが完全一致する [AT-API-036]
+  input: &id036
+    operationId: exportsList
+    method: GET
+    path: /api/internal/exports
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: ExportJobList
+  expected: *id036
+  assertion: result.passed == true and actual.operationId == "exportsList" and actual.method == "GET" and actual.path == "/api/internal/exports" and actual.problems == [] and test.id
+    == "AT-API-036"
+  executor:
+    kind: api_contract
+    operation_id: exportsList
+- id: AT-API-037
+  category: OpenAPI/認可
+  requirement_id: FR-OUT-001
+  given: authorization.yamlにexportGetがGET /api/internal/exports/{export_id}として定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|AUDITOR
+  when: openapi.yamlの/api/internal/exports/{export_id} getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ExportJobが完全一致する [AT-API-037]
+  input: &id037
+    operationId: exportGet
+    method: GET
+    path: /api/internal/exports/{export_id}
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: ExportJob
+  expected: *id037
+  assertion: result.passed == true and actual.operationId == "exportGet" and actual.method == "GET" and actual.path == "/api/internal/exports/{export_id}" and actual.problems == [] and
+    test.id == "AT-API-037"
+  executor:
+    kind: api_contract
+    operation_id: exportGet
+- id: AT-API-038
+  category: OpenAPI/認可
+  requirement_id: FR-OUT-001
+  given: authorization.yamlにexportDownloadがGET /api/internal/exports/{export_id}/downloadとして定義され、許可ロールがSYSTEM_ADMIN|RECORDS_MANAGER|AUDITOR
+  when: openapi.yamlの/api/internal/exports/{export_id}/download getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ExportBinaryが完全一致する [AT-API-038]
+  input: &id038
+    operationId: exportDownload
+    method: GET
+    path: /api/internal/exports/{export_id}/download
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: ExportBinary
+  expected: *id038
+  assertion: result.passed == true and actual.operationId == "exportDownload" and actual.method == "GET" and actual.path == "/api/internal/exports/{export_id}/download" and actual.problems
+    == [] and test.id == "AT-API-038"
+  executor:
+    kind: api_contract
+    operation_id: exportDownload
+- id: AT-API-039
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにauditEventsSearchがGET /api/internal/audit-eventsとして定義され、許可ロールがSYSTEM_ADMIN|AUDITOR
+  when: openapi.yamlの/api/internal/audit-events getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=AuditEventListが完全一致する [AT-API-039]
+  input: &id039
+    operationId: auditEventsSearch
+    method: GET
+    path: /api/internal/audit-events
+    roles:
+    - SYSTEM_ADMIN
+    - AUDITOR
+    request_schema: null
+    success_status: '200'
+    response_schema: AuditEventList
+  expected: *id039
+  assertion: result.passed == true and actual.operationId == "auditEventsSearch" and actual.method == "GET" and actual.path == "/api/internal/audit-events" and actual.problems == []
+    and test.id == "AT-API-039"
+  executor:
+    kind: api_contract
+    operation_id: auditEventsSearch
+- id: AT-API-040
+  category: OpenAPI/認可
+  requirement_id: SEC-001
+  given: authorization.yamlにreadinessGetがGET /api/internal/health/readyとして定義され、許可ロールがPUBLIC
+  when: openapi.yamlの/api/internal/health/ready getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=Readinessが完全一致する [AT-API-040]
+  input: &id040
+    operationId: readinessGet
+    method: GET
+    path: /api/internal/health/ready
+    roles:
+    - PUBLIC
+    request_schema: null
+    success_status: '200'
+    response_schema: Readiness
+  expected: *id040
+  assertion: result.passed == true and actual.operationId == "readinessGet" and actual.method == "GET" and actual.path == "/api/internal/health/ready" and actual.problems == [] and test.id
+    == "AT-API-040"
+  executor:
+    kind: api_contract
+    operation_id: readinessGet
+- id: AT-API-041
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerAuthLoginがPOST /api/reviewer/auth/loginとして定義され、許可ロールがPUBLIC
+  when: openapi.yamlの/api/reviewer/auth/login postを取得する
+  then: operationId、x-roles、security、request schema=ReviewerLoginRequest、success=200、response=ReviewerSessionが完全一致する [AT-API-041]
+  input: &id041
+    operationId: reviewerAuthLogin
+    method: POST
+    path: /api/reviewer/auth/login
+    roles:
+    - PUBLIC
+    request_schema: ReviewerLoginRequest
+    success_status: '200'
+    response_schema: ReviewerSession
+  expected: *id041
+  assertion: result.passed == true and actual.operationId == "reviewerAuthLogin" and actual.method == "POST" and actual.path == "/api/reviewer/auth/login" and actual.problems == [] and
+    test.id == "AT-API-041"
+  executor:
+    kind: api_contract
+    operation_id: reviewerAuthLogin
+- id: AT-API-042
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerAuthLogoutがPOST /api/reviewer/auth/logoutとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/auth/logout postを取得する
+  then: operationId、x-roles、security、request schema=none、success=204、response=EmptyResponseが完全一致する [AT-API-042]
+  input: &id042
+    operationId: reviewerAuthLogout
+    method: POST
+    path: /api/reviewer/auth/logout
+    roles:
+    - REVIEWER
+    request_schema: null
+    success_status: '204'
+    response_schema: EmptyResponse
+  expected: *id042
+  assertion: result.passed == true and actual.operationId == "reviewerAuthLogout" and actual.method == "POST" and actual.path == "/api/reviewer/auth/logout" and actual.problems == []
+    and test.id == "AT-API-042"
+  executor:
+    kind: api_contract
+    operation_id: reviewerAuthLogout
+- id: AT-API-043
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerAuthSessionがGET /api/reviewer/auth/sessionとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/auth/session getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ReviewerSessionが完全一致する [AT-API-043]
+  input: &id043
+    operationId: reviewerAuthSession
+    method: GET
+    path: /api/reviewer/auth/session
+    roles:
+    - REVIEWER
+    request_schema: null
+    success_status: '200'
+    response_schema: ReviewerSession
+  expected: *id043
+  assertion: result.passed == true and actual.operationId == "reviewerAuthSession" and actual.method == "GET" and actual.path == "/api/reviewer/auth/session" and actual.problems == []
+    and test.id == "AT-API-043"
+  executor:
+    kind: api_contract
+    operation_id: reviewerAuthSession
+- id: AT-API-044
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerPdfGetがGET /api/reviewer/pdfとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/pdf getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PdfBinaryが完全一致する [AT-API-044]
+  input: &id044
+    operationId: reviewerPdfGet
+    method: GET
+    path: /api/reviewer/pdf
+    roles:
+    - REVIEWER
+    request_schema: null
+    success_status: '200'
+    response_schema: PdfBinary
+  expected: *id044
+  assertion: result.passed == true and actual.operationId == "reviewerPdfGet" and actual.method == "GET" and actual.path == "/api/reviewer/pdf" and actual.problems == [] and test.id
+    == "AT-API-044"
+  executor:
+    kind: api_contract
+    operation_id: reviewerPdfGet
+- id: AT-API-045
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerDecisionPutがPUT /api/reviewer/decisionとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/decision putを取得する
+  then: operationId、x-roles、security、request schema=ReviewerDecisionRequest、success=200、response=ReviewerDecisionが完全一致する [AT-API-045]
+  input: &id045
+    operationId: reviewerDecisionPut
+    method: PUT
+    path: /api/reviewer/decision
+    roles:
+    - REVIEWER
+    request_schema: ReviewerDecisionRequest
+    success_status: '200'
+    response_schema: ReviewerDecision
+  expected: *id045
+  assertion: result.passed == true and actual.operationId == "reviewerDecisionPut" and actual.method == "PUT" and actual.path == "/api/reviewer/decision" and actual.problems == [] and
+    test.id == "AT-API-045"
+  executor:
+    kind: api_contract
+    operation_id: reviewerDecisionPut
+- id: AT-API-046
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerDecisionDeleteがDELETE /api/reviewer/decisionとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/decision deleteを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=ReviewerDecisionが完全一致する [AT-API-046]
+  input: &id046
+    operationId: reviewerDecisionDelete
+    method: DELETE
+    path: /api/reviewer/decision
+    roles:
+    - REVIEWER
+    request_schema: null
+    success_status: '200'
+    response_schema: ReviewerDecision
+  expected: *id046
+  assertion: result.passed == true and actual.operationId == "reviewerDecisionDelete" and actual.method == "DELETE" and actual.path == "/api/reviewer/decision" and actual.problems ==
+    [] and test.id == "AT-API-046"
+  executor:
+    kind: api_contract
+    operation_id: reviewerDecisionDelete
+- id: AT-API-047
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerSignedPdfGetがGET /api/reviewer/signed-pdfとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/signed-pdf getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PdfBinaryが完全一致する [AT-API-047]
+  input: &id047
+    operationId: reviewerSignedPdfGet
+    method: GET
+    path: /api/reviewer/signed-pdf
+    roles:
+    - REVIEWER
+    request_schema: null
+    success_status: '200'
+    response_schema: PdfBinary
+  expected: *id047
+  assertion: result.passed == true and actual.operationId == "reviewerSignedPdfGet" and actual.method == "GET" and actual.path == "/api/reviewer/signed-pdf" and actual.problems == []
+    and test.id == "AT-API-047"
+  executor:
+    kind: api_contract
+    operation_id: reviewerSignedPdfGet
+- id: AT-API-048
+  category: OpenAPI/認可
+  requirement_id: FR-REV-001
+  given: authorization.yamlにreviewerEventsGetがGET /api/reviewer/eventsとして定義され、許可ロールがREVIEWER
+  when: openapi.yamlの/api/reviewer/events getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=SseStreamが完全一致する [AT-API-048]
+  input: &id048
+    operationId: reviewerEventsGet
+    method: GET
+    path: /api/reviewer/events
+    roles:
+    - REVIEWER
+    request_schema: null
+    success_status: '200'
+    response_schema: SseStream
+  expected: *id048
+  assertion: result.passed == true and actual.operationId == "reviewerEventsGet" and actual.method == "GET" and actual.path == "/api/reviewer/events" and actual.problems == [] and test.id
+    == "AT-API-048"
+  executor:
+    kind: api_contract
+    operation_id: reviewerEventsGet
+- id: AT-CON-001
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: authorization.yamlのoperation_count=48
+  when: OpenAPIのHTTP operation集合と比較する
+  then: method/path/operationIdの差分が0件 [AT-CON-001]
+  input:
+    expected_operations: 48
+  expected:
+    missing: 0
+    extra: 0
+  assertion: result.passed == true and executor.check == "operation_set" and test.id == "AT-CON-001"
+  executor:
+    kind: contract_check
+    check: operation_set
+- id: AT-CON-002
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: 7ロールと各operationのrolesが定義済み
+  when: OpenAPI x-roles/securityと認可正本を全48件比較する
+  then: 全48 operationのroles/security差分が0件になる [AT-CON-002]
+  input:
+    operations: 48
+  expected:
+    role_differences: 0
+  assertion: result.passed == true and executor.check == "role_matrix" and test.id == "AT-CON-002"
+  executor:
+    kind: contract_check
+    check: role_matrix
+- id: AT-CON-003
+  category: 横断整合性
+  requirement_id: FR-REC-003
+  given: schema.sqlの5状態lookup tableとstate_machines.yamlが存在する
+  when: 各状態集合を抽出して比較する
+  then: 5/5集合が完全一致 [AT-CON-003]
+  input:
+    machines: 5
+  expected:
+    differences: 0
+  assertion: result.passed == true and executor.check == "state_sets" and test.id == "AT-CON-003"
+  executor:
+    kind: contract_check
+    check: state_sets
+- id: AT-CON-004
+  category: 横断整合性
+  requirement_id: FR-REC-003
+  given: schema.sqlの5遷移triggerとYAML遷移表が存在する
+  when: 全from/to対を比較する
+  then: 未定義遷移0、欠落遷移0 [AT-CON-004]
+  input:
+    machines: 5
+  expected:
+    missing: 0
+    extra: 0
+  assertion: result.passed == true and executor.check == "state_transitions" and test.id == "AT-CON-004"
+  executor:
+    kind: contract_check
+    check: state_transitions
+- id: AT-CON-005
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: configuration.yamlとdocker/.env.exampleが存在する
+  when: .envのPDFAPP_*キーを設定正本と比較する
+  then: PDFAPP_*設定の不足が0件、未知変数が0件になる [AT-CON-005]
+  input:
+    prefix: PDFAPP_
+  expected:
+    missing: 0
+    unknown: 0
+  assertion: result.passed == true and executor.check == "config_env" and test.id == "AT-CON-005"
+  executor:
+    kind: contract_check
+    check: config_env
+- id: AT-CON-006
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: 6秘密ファイルの既定パスが/run/secrets配下
+  when: Compose service mount先と比較する
+  then: 必要サービスのmount差分0 [AT-CON-006]
+  input:
+    secret_count: 6
+  expected:
+    differences: 0
+  assertion: result.passed == true and executor.check == "secret_mounts" and test.id == "AT-CON-006"
+  executor:
+    kind: contract_check
+    check: secret_mounts
+- id: AT-CON-007
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: bootstrap用password secretを定義済み
+  when: 通常composeとbootstrap composeのmountを比較する
+  then: password secretはbootstrapだけに存在する [AT-CON-007]
+  input:
+    secret: bootstrap_admin_password
+  expected:
+    regular_services: 0
+    bootstrap_services: 1
+  assertion: result.passed == true and executor.check == "bootstrap_isolation" and test.id == "AT-CON-007"
+  executor:
+    kind: contract_check
+    check: bootstrap_isolation
+- id: AT-CON-008
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: PDFAPP_BOOTSTRAP_USERNAMEが設定正本に存在する
+  when: compose.bootstrap.yamlのenvironmentを確認する
+  then: 同じ変数名が1件存在し旧名0件 [AT-CON-008]
+  input:
+    variable: PDFAPP_BOOTSTRAP_USERNAME
+  expected:
+    matches: 1
+    legacy_matches: 0
+  assertion: result.passed == true and executor.check == "bootstrap_variable" and test.id == "AT-CON-008"
+  executor:
+    kind: contract_check
+    check: bootstrap_variable
+- id: AT-CON-009
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: storage.yamlのroot=/data
+  when: compose全書込サービスのvolume targetを確認する
+  then: web/signer/worker/bootstrapが/dataをmountする [AT-CON-009]
+  input:
+    services:
+    - web
+    - signer
+    - worker
+    - bootstrap
+    target: /data
+  expected:
+    missing: 0
+  assertion: result.passed == true and executor.check == "storage_mount" and test.id == "AT-CON-009"
+  executor:
+    kind: contract_check
+    check: storage_mount
+- id: AT-CON-010
+  category: 横断整合性
+  requirement_id: FR-REC-002
+  given: changeRequestReplacementPdfPutが存在する
+  when: PUT契約のcontent typeとheadersを確認する
+  then: application/pdf、If-Match、X-Content-SHA256がrequired [AT-CON-010]
+  input:
+    operationId: changeRequestReplacementPdfPut
+  expected:
+    content_type: application/pdf
+    required_headers:
+    - If-Match
+    - X-Content-SHA256
+  assertion: result.passed == true and executor.check == "correction_upload" and test.id == "AT-CON-010"
+  executor:
+    kind: contract_check
+    check: correction_upload
+- id: AT-CON-011
+  category: 横断整合性
+  requirement_id: FR-DOC-001
+  given: DocumentCreateMetadataが存在する
+  when: requiredとenumを確認する
+  then: record_kind必須で3値enum [AT-CON-011]
+  input:
+    schema: DocumentCreateMetadata
+  expected:
+    required: record_kind
+    enum:
+    - electronic_transaction
+    - internal_document
+    - other
+  assertion: result.passed == true and executor.check == "record_kind" and test.id == "AT-CON-011"
+  executor:
+    kind: contract_check
+    check: record_kind
+- id: AT-CON-012
+  category: 横断整合性
+  requirement_id: FR-DOC-001
+  given: DocumentCreateMetadataにallOf条件がある
+  when: electronic_transactionとinternal_documentへJSON Schema検証を行う
+  then: 電子取引はtransactionなしを拒否し内部文書は許可 [AT-CON-012]
+  input:
+    electronic_without_transaction: false
+    internal_without_transaction: true
+  expected:
+    schema_results:
+    - false
+    - true
+  assertion: result.passed == true and executor.check == "transaction_conditional" and test.id == "AT-CON-012"
+  executor:
+    kind: contract_check
+    check: transaction_conditional
+- id: AT-CON-013
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: 一覧APIが8件定義済み
+  when: 各200 response schemaのitemsを確認する
+  then: 全一覧がarray itemsを持つ [AT-CON-013]
+  input:
+    operation_ids:
+    - internalUsersList
+    - documentsSearch
+    - documentEventsList
+    - integrityChecksList
+    - legalHoldsList
+    - changeRequestsList
+    - policiesList
+    - exportsList
+  expected:
+    invalid: 0
+  assertion: result.passed == true and executor.check == "list_schemas" and test.id == "AT-CON-013"
+  executor:
+    kind: contract_check
+    check: list_schemas
+- id: AT-CON-014
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: PDF配信operationが4件
+  when: Range入力と200/206/416 responseを確認する
+  then: 全4件にRange、Content-Range、416が存在する [AT-CON-014]
+  input:
+    operations:
+    - contentOriginalDownload
+    - contentSignedDownload
+    - reviewerPdfGet
+    - reviewerSignedPdfGet
+  expected:
+    invalid: 0
+  assertion: result.passed == true and executor.check == "range_contract" and test.id == "AT-CON-014"
+  executor:
+    kind: contract_check
+    check: range_contract
+- id: AT-CON-015
+  category: 横断整合性
+  requirement_id: FR-REV-001
+  given: reviewerEventsGetが存在する
+  when: response contentとLast-Event-IDを確認する
+  then: text/event-streamと任意Last-Event-IDを定義する [AT-CON-015]
+  input:
+    operationId: reviewerEventsGet
+  expected:
+    content_type: text/event-stream
+    header: Last-Event-ID
+  assertion: result.passed == true and executor.check == "sse_contract" and test.id == "AT-CON-015"
+  executor:
+    kind: contract_check
+    check: sse_contract
+- id: AT-CON-016
+  category: 横断整合性
+  requirement_id: FR-POL-001
+  given: policyCreateがPOSTで存在する
+  when: requestBodyを確認する
+  then: multipart/form-dataでmetadata/docx_file/pdf_file必須 [AT-CON-016]
+  input:
+    operationId: policyCreate
+  expected:
+    required_parts:
+    - metadata
+    - docx_file
+    - pdf_file
+  assertion: result.passed == true and executor.check == "policy_body" and test.id == "AT-CON-016"
+  executor:
+    kind: contract_check
+    check: policy_body
+- id: AT-CON-017
+  category: 横断整合性
+  requirement_id: FR-DOC-001
+  given: TransactionMetadata schemaが存在する
+  when: required配列を確認する
+  then: 日付・金額・通貨・取引先・書類種別・受発行区分の6項目 [AT-CON-017]
+  input:
+    schema: TransactionMetadata
+  expected:
+    required:
+    - transaction_date
+    - amount_minor
+    - currency
+    - counterparty
+    - document_type
+    - direction
+  assertion: result.passed == true and executor.check == "transaction_fields" and test.id == "AT-CON-017"
+  executor:
+    kind: contract_check
+    check: transaction_fields
+- id: AT-CON-018
+  category: 横断整合性
+  requirement_id: FR-DOC-002
+  given: BUILD_PROFILE/config/Nginx/OpenAPIに上限値がある
+  when: 100MiB・1000ページ・100人を比較する
+  then: PDF 104857600 bytes、1000 pages、確認者100、request 115343360 bytesが全正本で一致する [AT-CON-018]
+  input:
+    pdf_bytes: 104857600
+    pdf_pages: 1000
+    reviewers: 100
+  expected:
+    differences: 0
+  assertion: result.passed == true and executor.check == "limits" and test.id == "AT-CON-018"
+  executor:
+    kind: contract_check
+    check: limits
+- id: AT-CON-019
+  category: 横断整合性
+  requirement_id: FR-REC-001
+  given: schema.sqlをSQLiteへ適用済み
+  when: documents/content_versions/change_requests/export_jobs等のPRAGMA table_infoを確認する
+  then: 指定8表すべてrow_versionを持つ [AT-CON-019]
+  input:
+    tables:
+    - internal_users
+    - documents
+    - content_versions
+    - metadata_versions
+    - reviewer_slots
+    - signing_jobs
+    - change_requests
+    - export_jobs
+  expected:
+    missing: 0
+  assertion: result.passed == true and executor.check == "row_version_columns" and test.id == "AT-CON-019"
+  executor:
+    kind: contract_check
+    check: row_version_columns
+- id: AT-CON-020
+  category: 横断整合性
+  requirement_id: FR-SIG-001
+  given: signatures/content_versions/signing_jobs表が存在する
+  when: 署名列と一意制約を確認する
+  then: trust_mode、profile、証明書fingerprint、signed_sha256、job一意が存在する [AT-CON-020]
+  input:
+    tables:
+    - signatures
+    - content_versions
+    - signing_jobs
+  expected:
+    missing: 0
+  assertion: result.passed == true and executor.check == "signature_columns" and test.id == "AT-CON-020"
+  executor:
+    kind: contract_check
+    check: signature_columns
+- id: AT-CON-021
+  category: 横断整合性
+  requirement_id: FR-SIG-002
+  given: SELF_SIGNED_ACROBAT_COMPAT profileが定義される
+  when: 文書・契約から信頼表示を検索する
+  then: AATL trustedとの同一視がなく警告文を含む [AT-CON-021]
+  input:
+    profile: SELF_SIGNED_ACROBAT_COMPAT
+  expected:
+    misleading_claims: 0
+    warning_present: true
+  assertion: result.passed == true and executor.check == "self_signed_boundary" and test.id == "AT-CON-021"
+  executor:
+    kind: contract_check
+    check: self_signed_boundary
+- id: AT-CON-022
+  category: 横断整合性
+  requirement_id: FR-SIG-002
+  given: EXTERNAL_PKCS12_AATL_READY profileが定義される
+  when: 外部証明書のchain検証要件を確認する
+  then: AATLルート連鎖を実検証するまでtrustedを表示しない [AT-CON-022]
+  input:
+    profile: EXTERNAL_PKCS12_AATL_READY
+  expected:
+    verification_required: true
+  assertion: result.passed == true and executor.check == "aatl_boundary" and test.id == "AT-CON-022"
+  executor:
+    kind: contract_check
+    check: aatl_boundary
+- id: AT-CON-023
+  category: 横断整合性
+  requirement_id: FR-SRCH-001
+  given: DocumentSearchRequestが存在する
+  when: propertiesを確認する
+  then: 日付from/to、金額min/max、取引先、状態、AND検索用同一bodyを持つ [AT-CON-023]
+  input:
+    schema: DocumentSearchRequest
+  expected:
+    required_properties:
+    - transaction_date_from
+    - transaction_date_to
+    - amount_min
+    - amount_max
+    - counterparty
+    - states
+  assertion: result.passed == true and executor.check == "search_fields" and test.id == "AT-CON-023"
+  executor:
+    kind: contract_check
+    check: search_fields
+- id: AT-CON-024
+  category: 横断整合性
+  requirement_id: FR-OUT-001
+  given: export_kind enumとartifact catalogが存在する
+  when: 両者とdownload content typeを比較する
+  then: CSV/JSON/PDF/履歴/完全性/証跡ZIPを識別可能 [AT-CON-024]
+  input:
+    export_kinds:
+    - search_csv
+    - search_json
+    - search_pdf
+    - change_history
+    - integrity_report
+    - evidence_zip
+  expected:
+    missing: 0
+  assertion: result.passed == true and executor.check == "export_formats" and test.id == "AT-CON-024"
+  executor:
+    kind: contract_check
+    check: export_formats
+- id: AT-CON-025
+  category: 横断整合性
+  requirement_id: FR-AUD-001
+  given: audit_segments表が存在する
+  when: PRAGMA table_info/index_listを確認する
+  then: key_idとsegment_sequenceを持ち日付+sequence一意 [AT-CON-025]
+  input:
+    table: audit_segments
+  expected:
+    columns:
+    - key_id
+    - segment_sequence
+    unique:
+    - segment_date
+    - segment_sequence
+  assertion: result.passed == true and executor.check == "audit_key_rotation" and test.id == "AT-CON-025"
+  executor:
+    kind: contract_check
+    check: audit_key_rotation
+- id: AT-CON-026
+  category: 横断整合性
+  requirement_id: FR-AUD-001
+  given: audit_events表と2triggerが存在する
+  when: sqlite_masterを確認する
+  then: UPDATE/DELETEをABORTするtriggerが両方存在 [AT-CON-026]
+  input:
+    table: audit_events
+  expected:
+    triggers:
+    - trg_audit_event_update
+    - trg_audit_event_delete
+  assertion: result.passed == true and executor.check == "audit_append_only" and test.id == "AT-CON-026"
+  executor:
+    kind: contract_check
+    check: audit_append_only
+- id: AT-CON-027
+  category: 横断整合性
+  requirement_id: FR-HASH-001
+  given: artifact_catalogとartifact_types lookupが存在する
+  when: 両集合とintegrity_checkableを比較する
+  then: DB lookupとartifact catalogの集合差分が0件になる [AT-CON-027]
+  input:
+    catalog: contracts/artifact_catalog.yaml
+  expected:
+    differences: 0
+  assertion: result.passed == true and executor.check == "artifact_types" and test.id == "AT-CON-027"
+  executor:
+    kind: contract_check
+    check: artifact_types
+- id: AT-CON-028
+  category: 横断整合性
+  requirement_id: FR-HASH-001
+  given: integrity_checks表が存在する
+  when: UPDATE/DELETE triggerを確認する
+  then: 2triggerがABORTする [AT-CON-028]
+  input:
+    table: integrity_checks
+  expected:
+    triggers: 2
+  assertion: result.passed == true and executor.check == "integrity_triggers" and test.id == "AT-CON-028"
+  executor:
+    kind: contract_check
+    check: integrity_triggers
+- id: AT-CON-029
+  category: 横断整合性
+  requirement_id: FR-POL-001
+  given: active_policies(policy_code PK)が存在する
+  when: DDLとAT-DB-017結果を確認する
+  then: 同一policy_codeの有効版は1件のみ [AT-CON-029]
+  input:
+    table: active_policies
+  expected:
+    primary_key: policy_code
+    db_test: AT-DB-017
+  assertion: result.passed == true and executor.check == "policy_unique" and test.id == "AT-CON-029"
+  executor:
+    kind: contract_check
+    check: policy_unique
+- id: AT-CON-030
+  category: 横断整合性
+  requirement_id: FR-REC-004
+  given: legal_hold_events表が存在する
+  when: append-only/release triggerを確認する
+  then: UPDATE/DELETE拒否とplace必須を強制する [AT-CON-030]
+  input:
+    table: legal_hold_events
+  expected:
+    triggers: 3
+  assertion: result.passed == true and executor.check == "legal_hold_triggers" and test.id == "AT-CON-030"
+  executor:
+    kind: contract_check
+    check: legal_hold_triggers
+- id: AT-CON-031
+  category: 横断整合性
+  requirement_id: FR-REC-003
+  given: change request state triggerが存在する
+  when: physical_purge branchを解析する
+  then: 承認者COUNT DISTINCTが2以上 [AT-CON-031]
+  input:
+    request_type: physical_purge
+  expected:
+    approval_quorum: 2
+  assertion: result.passed == true and executor.check == "purge_quorum" and test.id == "AT-CON-031"
+  executor:
+    kind: contract_check
+    check: purge_quorum
+- id: AT-CON-032
+  category: 横断整合性
+  requirement_id: FR-REC-003
+  given: uq_change_request_active_documentが存在する
+  when: index SQLを確認する
+  then: 列はdocument_idだけでrequest_typeを含まない [AT-CON-032]
+  input:
+    index: uq_change_request_active_document
+  expected:
+    columns:
+    - document_id
+    forbidden: request_type
+  assertion: result.passed == true and executor.check == "change_exclusion" and test.id == "AT-CON-032"
+  executor:
+    kind: contract_check
+    check: change_exclusion
+- id: AT-CON-033
+  category: 横断整合性
+  requirement_id: FR-REC-003
+  given: documents.current_*列と2triggerが存在する
+  when: SQLite実試験AT-DB-002/003を参照する
+  then: 異文書版が両方拒否される [AT-CON-033]
+  input:
+    tests:
+    - AT-DB-002
+    - AT-DB-003
+  expected:
+    passed: 2
+  assertion: result.passed == true and executor.check == "pointer_integrity" and test.id == "AT-CON-033"
+  executor:
+    kind: contract_check
+    check: pointer_integrity
+- id: AT-CON-034
+  category: 横断整合性
+  requirement_id: FR-REC-001
+  given: source/before/result version列が存在する
+  when: FK/triggerとAT-DB-016を確認する
+  then: 異文書のsource/target/resultを拒否する [AT-CON-034]
+  input:
+    tables:
+    - content_versions
+    - metadata_versions
+    - change_requests
+  expected:
+    missing: 0
+  assertion: result.passed == true and executor.check == "lineage" and test.id == "AT-CON-034"
+  executor:
+    kind: contract_check
+    check: lineage
+- id: AT-CON-035
+  category: 横断整合性
+  requirement_id: OPS-002
+  given: sample backupとrestore scriptが存在する
+  when: scripts/restore-verify.shを実行する
+  then: TMPDIR配下を使いSHA256SUMSとPRAGMA integrity_checkが成功する [AT-CON-035]
+  input:
+    script: scripts/restore-verify.sh
+  expected:
+    exit_code: 0
+    restore_isolated: 'yes'
+  assertion: result.passed == true and executor.check == "restore_isolation" and test.id == "AT-CON-035"
+  executor:
+    kind: contract_check
+    check: restore_isolation
+- id: AT-CON-036
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: prepare-host.shが存在する
+  when: 非root UIDで実行を模擬する静的/実行検査を行う
+  then: EUID非0でexit 77、rootで権限0440を設定する [AT-CON-036]
+  input:
+    script: scripts/prepare-host.sh
+  expected:
+    nonroot_exit: 77
+    secret_mode: '0440'
+  assertion: result.passed == true and executor.check == "prepare_host" and test.id == "AT-CON-036"
+  executor:
+    kind: contract_check
+    check: prepare_host
+- id: AT-CON-037
+  category: 横断整合性
+  requirement_id: FR-SIG-002
+  given: OpenSSL 3.5.5環境と生成scriptが存在する
+  when: scriptを実行しx509/pkcs12を検証する
+  then: RSA3072、CA:FALSE、Digital Signature、暗号化P12、秘密PEM不残存、exit0 [AT-CON-037]
+  input:
+    openssl: 3.5.5
+    script: scripts/generate-self-signed.sh
+  expected:
+    exit_code: 0
+    rsa_bits: 3072
+    ca: false
+    digital_signature: true
+    private_pem_exists: false
+  assertion: result.passed == true and executor.check == "certificate" and test.id == "AT-CON-037"
+  executor:
+    kind: contract_check
+    check: certificate
+- id: AT-CON-038
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: production Nginx templateが存在する
+  when: listen 8080 serverを確認する
+  then: 308でhttps://$host$request_uriへredirectする [AT-CON-038]
+  input:
+    file: docker/nginx/nginx.prod.conf
+  expected:
+    status: 308
+    target: https://$host$request_uri
+  assertion: result.passed == true and executor.check == "nginx_redirect" and test.id == "AT-CON-038"
+  executor:
+    kind: contract_check
+    check: nginx_redirect
+- id: AT-CON-039
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: security_headers.yaml productionに7header
+  when: Nginx production add_headerと比較する
+  then: 全7件がalways付きで一致する [AT-CON-039]
+  input:
+    header_count: 7
+  expected:
+    missing: 0
+  assertion: result.passed == true and executor.check == "nginx_headers" and test.id == "AT-CON-039"
+  executor:
+    kind: contract_check
+    check: nginx_headers
+- id: AT-CON-040
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: development Nginx templateが存在する
+  when: Strict-Transport-Securityを検索する
+  then: development設定のStrict-Transport-Security出現数が0件になる [AT-CON-040]
+  input:
+    file: docker/nginx/nginx.dev.conf
+  expected:
+    hsts_occurrences: 0
+  assertion: result.passed == true and executor.check == "dev_hsts" and test.id == "AT-CON-040"
+  executor:
+    kind: contract_check
+    check: dev_hsts
+- id: AT-CON-041
+  category: 横断整合性
+  requirement_id: FR-DOC-001
+  given: PDF upload locationsが2系統
+  when: proxy_request_buffering設定を確認する
+  then: upload locationはoff、SSEはproxy_buffering off [AT-CON-041]
+  input:
+    locations:
+    - /api/internal/documents
+    - /api/internal/policies
+    - /api/reviewer/events
+  expected:
+    invalid: 0
+  assertion: result.passed == true and executor.check == "nginx_buffering" and test.id == "AT-CON-041"
+  executor:
+    kind: contract_check
+    check: nginx_buffering
+- id: AT-CON-042
+  category: 横断整合性
+  requirement_id: SEC-001
+  given: production/development profileが設定正本にある
+  when: cookie nameとsecureを確認する
+  then: prodは__Host-/Secure、devは非__Host-/Secure=false [AT-CON-042]
+  input:
+    profiles:
+    - production
+    - development
+  expected:
+    valid: true
+  assertion: result.passed == true and executor.check == "cookie_profiles" and test.id == "AT-CON-042"
+  executor:
+    kind: contract_check
+    check: cookie_profiles
+- id: AT-CON-043
+  category: 横断整合性
+  requirement_id: PKG-001
+  given: Dockerfile、Compose、BUILD_PROFILEにPython/Nginxの64桁sha256 digestとCOPY sourceが定義済み
+  when: Docker build contextのCOPY source存在とFROM/image参照のdigest完全一致を検査する
+  then: COPY source欠落0、Python/Nginxとも@sha256で固定され、正本値と完全一致する [AT-CON-043]
+  input:
+    dockerfile: docker/Dockerfile
+    compose: docker/compose.yaml
+    build_profile: BUILD_PROFILE.yaml
+  expected:
+    missing_copy_sources: 0
+    digest_pinned: true
+    python_exact: true
+    nginx_exact: true
+  assertion: result.passed == true and executor.check == "docker_context" and test.id == "AT-CON-043"
+  executor:
+    kind: contract_check
+    check: docker_context
+- id: AT-CON-044
+  category: 横断整合性
+  requirement_id: OPS-001
+  given: compose.yamlにweb/signer/worker
+  when: 各volume targetを解析する
+  then: 全サービスに/dataが存在しroot FSはread_only [AT-CON-044]
+  input:
+    services:
+    - web
+    - signer
+    - worker
+  expected:
+    missing_data_mount: 0
+    read_only_false: 0
+  assertion: result.passed == true and executor.check == "compose_storage" and test.id == "AT-CON-044"
+  executor:
+    kind: contract_check
+    check: compose_storage
+- id: AT-CON-045
+  category: 横断整合性
+  requirement_id: FR-SIG-002
+  given: signer serviceが存在する
+  when: volume targetを解析する
+  then: signing.p12とsigning_passphraseが正本パスへro mount [AT-CON-045]
+  input:
+    service: signer
+  expected:
+    targets:
+    - /run/secrets/signing.p12
+    - /run/secrets/signing_passphrase
+  assertion: result.passed == true and executor.check == "signer_secrets" and test.id == "AT-CON-045"
+  executor:
+    kind: contract_check
+    check: signer_secrets
+- id: AT-CON-046
+  category: 横断整合性
+  requirement_id: PKG-001
+  given: repository_seed_map.yamlに6step
+  when: 各source存在とorderを確認する
+  then: order=1..6で欠落source0 [AT-CON-046]
+  input:
+    steps: 6
+  expected:
+    invalid: 0
+  assertion: result.passed == true and executor.check == "seed_map" and test.id == "AT-CON-046"
+  executor:
+    kind: contract_check
+    check: seed_map
+- id: AT-CON-047
+  category: 横断整合性
+  requirement_id: QA-001
+  given: release_gates.yamlに11Gate
+  when: 各commandをshlex解析しscript/optionを検証する
+  then: 未対応引数0・欠落script0 [AT-CON-047]
+  input:
+    gates: 11
+  expected:
+    invalid: 0
+  assertion: result.passed == true and executor.check == "gate_commands" and test.id == "AT-CON-047"
+  executor:
+    kind: contract_check
+    check: gate_commands
+- id: AT-CON-048
+  category: 横断整合性
+  requirement_id: QA-001
+  given: 各11Gateにevidence path
+  when: Gate IDとevidence basenameを比較する
+  then: 11/11が一意でID一致 [AT-CON-048]
+  input:
+    gates: 11
+  expected:
+    invalid: 0
+  assertion: result.passed == true and executor.check == "gate_evidence" and test.id == "AT-CON-048"
+  executor:
+    kind: contract_check
+    check: gate_evidence
+- id: AT-CON-049
+  category: 横断整合性
+  requirement_id: PKG-001
+  given: DOCUMENT_CONTROL.yamlが正本DOCXを1件宣言
+  when: package内の統合仕様書DOCXを列挙する
+  then: 宣言ファイルだけが1件、archive 0件 [AT-CON-049]
+  input:
+    pattern: '**/*統合仕様書*.docx'
+  expected:
+    canonical_count: 1
+    other_count: 0
+  assertion: result.passed == true and executor.check == "single_canonical" and test.id == "AT-CON-049"
+  executor:
+    kind: contract_check
+    check: single_canonical
+- id: AT-CON-050
+  category: 横断整合性
+  requirement_id: PKG-001
+  given: qa/build_release.pyが存在する
+  when: ZIP entry timestamp/order/permission実装を解析する
+  then: 固定timestamp、sort順、固定modeを使う [AT-CON-050]
+  input:
+    script: qa/build_release.py
+  expected:
+    fixed_timestamp: true
+    sorted: true
+    fixed_mode: true
+  assertion: result.passed == true and executor.check == "zip_builder" and test.id == "AT-CON-050"
+  executor:
+    kind: contract_check
+    check: zip_builder
+- id: AT-CON-051
+  category: 横断整合性
+  requirement_id: PKG-001
+  given: SPEC_MANIFEST.yamlとSHA256SUMSが存在する
+  when: 全payload fileを再hashする
+  then: 欠落0・不一致0・未知0 [AT-CON-051]
+  input:
+    files: all payload
+  expected:
+    missing: 0
+    mismatch: 0
+    unknown: 0
+  assertion: result.passed == true and executor.check == "manifest" and test.id == "AT-CON-051"
+  executor:
+    kind: contract_check
+    check: manifest
+- id: AT-CON-052
+  category: 横断整合性
+  requirement_id: QA-001
+  given: 元指摘CSV68件とfindings_traceability.csvが存在する
+  when: ID集合、status、evidenceを照合する
+  then: 68/68 resolved、evidence欠落0、blocker/high残0 [AT-CON-052]
+  input:
+    expected_findings: 68
+  expected:
+    resolved: 68
+    missing_evidence: 0
+    open_blocker_high: 0
+  assertion: result.passed == true and executor.check == "findings" and test.id == "AT-CON-052"
+  executor:
+    kind: contract_check
+    check: findings
+- id: AT-COMP-001
+  category: 計算契約/最終ファイルの生バイトSHA-256
+  requirement_id: FR-COMP-001
+  given: 9-byte fixture raw\x00bytesを用意する [AT-COMP-001]
+  when: 1 MiB chunk関数で先頭からEOFまで二回SHA-256する
+  then: 両digestがhashlib.sha256と一致し64桁小文字になる
+  input:
+    fixture_hex: '726177006279746573'
+  expected:
+    passed: true
+    bytes: 9
+  assertion: result.passed == true and result.id == "AT-COMP-001" and result.rule_id == "CR-001" and test.id == "AT-COMP-001"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-001
+- id: AT-COMP-002
+  category: 計算契約/PDF byte size/page count
+  requirement_id: FR-COMP-001
+  given: 2ページの非暗号化PDF fixtureを生成する [AT-COMP-002]
+  when: rename後の同一ファイルをstatし非repair parserでpage treeを数える
+  then: byte_size>0かつpage_count=2として合格する
+  input:
+    pages: 2
+    encrypted: false
+  expected:
+    passed: true
+    page_count: 2
+  assertion: result.passed == true and result.id == "AT-COMP-002" and result.rule_id == "CR-002" and test.id == "AT-COMP-002"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-002
+- id: AT-COMP-003
+  category: 計算契約/安全な保存パスとatomic rename
+  requirement_id: FR-COMP-001
+  given: data root内のdoc_001/cv_001と../escape候補を用意する [AT-COMP-003]
+  when: 固定templateから正規pathを組み立て、tmpをfsync後renameしescapeを解決する
+  then: 正規pathだけ保存され、../escapeはPATH_TRAVERSALで拒否される
+  input:
+    valid: blobs/original/doc_001/cv_001.pdf
+    invalid: ../escape
+  expected:
+    passed: true
+    traversal_rejected: true
+  assertion: result.passed == true and result.id == "AT-COMP-003" and result.rule_id == "CR-003" and test.id == "AT-COMP-003"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-003
+- id: AT-COMP-004
+  category: 計算契約/X-Content-SHA256改変検知
+  requirement_id: FR-COMP-001
+  given: headerはABCのSHA-256、body末尾に1 byteを追加する [AT-COMP-004]
+  when: 受信bodyをstream hashしheaderとconstant-time比較する
+  then: CONTENT_SHA256_MISMATCH相当を検出し一致扱いしない
+  input:
+    header_for: ABC
+    body: ABC!
+  expected:
+    passed: true
+    mismatch_detected: true
+  assertion: result.passed == true and result.id == "AT-COMP-004" and result.rule_id == "CR-004" and test.id == "AT-COMP-004"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-004
+- id: AT-COMP-005
+  category: 計算契約/PDFAPP-CJ-1正規JSON
+  requirement_id: FR-COMP-001
+  given: metadata、訂正申請proposal、system settingの3オブジェクトとNFD文字・浮動小数点fixtureを用意する [AT-COMP-005]
+  when: 3オブジェクトをPDFAPP-CJ-1でUTF-8正規化し、再parse・再serializeし、浮動小数点入力も処理する
+  then: 全保存先で同一canonical serializerが冪等となり、NFC化され、浮動小数点は拒否される
+  input:
+    metadata_like:
+      b: é
+      a:
+      - 3
+      - true
+      - null
+    proposal:
+      document_type: invoice
+      currency: JPY
+      counterparty: ＡＣＭＥ
+    setting:
+      retention_years: 7
+      enabled: true
+    invalid_float: 1.2
+  expected:
+    passed: true
+    idempotent: true
+    float_rejected: true
+    covered_fields:
+    - metadata_versions.metadata_json
+    - change_requests.proposed_metadata_json
+    - system_settings.value_json
+  assertion: result.passed == true and result.id == "AT-COMP-005" and result.rule_id == "CR-005" and test.id == "AT-COMP-005"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-005
+- id: AT-COMP-006
+  category: 計算契約/metadata_sha256算出
+  requirement_id: FR-COMP-001
+  given: 固定8項目のmetadata objectを用意する [AT-COMP-006]
+  when: CR-005正規JSONのUTF-8 bytesをSHA-256する
+  then: 保存JSON再計算digestが一致する
+  input:
+    amount_minor: 1234
+    currency: JPY
+  expected:
+    passed: true
+    digest_length: 64
+  assertion: result.passed == true and result.id == "AT-COMP-006" and result.rule_id == "CR-006" and test.id == "AT-COMP-006"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-006
+- id: AT-COMP-007
+  category: 計算契約/metadata snapshot binding
+  requirement_id: FR-COMP-001
+  given: 同一metadata hashでmetadata_version_idだけm1/m2を変える [AT-COMP-007]
+  when: 固定snapshot objectを正規化してSHA-256する
+  then: version binding変更でsnapshot hashが変わる
+  input:
+    document_id: d1
+    versions:
+    - m1
+    - m2
+  expected:
+    passed: true
+    binding_change_detected: true
+  assertion: result.passed == true and result.id == "AT-COMP-007" and result.rule_id == "CR-007" and test.id == "AT-COMP-007"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-007
+- id: AT-COMP-008
+  category: 計算契約/訂正前snapshot row-version binding
+  requirement_id: FR-COMP-001
+  given: document_row_version=1のbefore objectを作る [AT-COMP-008]
+  when: 同じpointerでrow_versionだけ2へ変えて再計算する
+  then: before_snapshot_sha256が変化し競合検知可能になる
+  input:
+    document_id: d1
+    row_versions:
+    - 1
+    - 2
+  expected:
+    passed: true
+    conflict_detected: true
+  assertion: result.passed == true and result.id == "AT-COMP-008" and result.rule_id == "CR-008" and test.id == "AT-COMP-008"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-008
+- id: AT-COMP-009
+  category: 計算契約/訂正案snapshot request-type別算出
+  requirement_id: FR-COMP-001
+  given: metadata correctionとcontent correctionの具体proposalを用意する [AT-COMP-009]
+  when: 各request_typeの固定objectをCR-005/sha256へ通す
+  then: 両方が64桁かつ異なるdigestになる
+  input:
+    metadata_sha: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    payload_sha: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  expected:
+    passed: true
+    distinct: true
+  assertion: result.passed == true and result.id == "AT-COMP-009" and result.rule_id == "CR-009" and test.id == "AT-COMP-009"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-009
+- id: AT-COMP-010
+  category: 計算契約/訂正結果snapshot完成時算出
+  requirement_id: FR-COMP-001
+  given: completed_atとresult content/metadata hashを用意する [AT-COMP-010]
+  when: 完成transaction用result objectを正規化・hashする
+  then: 64桁result_snapshot_sha256が得られる
+  input:
+    completed_at: '2026-06-25T00:00:00.000000Z'
+  expected:
+    passed: true
+    digest_length: 64
+  assertion: result.passed == true and result.id == "AT-COMP-010" and result.rule_id == "CR-010" and test.id == "AT-COMP-010"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-010
+- id: AT-COMP-011
+  category: 計算契約/検索snapshot正規化
+  requirement_id: FR-COMP-001
+  given: statesにsigned,draft,signed、counterpartyに全角ACMEを入れる [AT-COMP-011]
+  when: defaultを展開しstatesをunique sort、counterpartyをCR-029で正規化する
+  then: states=[draft,signed]、counterparty=acme corp、cursor非包含となる
+  input:
+    states:
+    - signed
+    - draft
+    - signed
+    counterparty: ＡＣＭＥ  Corp
+  expected:
+    passed: true
+    states:
+    - draft
+    - signed
+  assertion: result.passed == true and result.id == "AT-COMP-011" and result.rule_id == "CR-011" and test.id == "AT-COMP-011"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-011
+- id: AT-COMP-012
+  category: 計算契約/query_sha256算出
+  requirement_id: FR-COMP-001
+  given: search_jsonの固定query snapshotを用意する [AT-COMP-012]
+  when: CR-011 canonical bytesをSHA-256する
+  then: query_sha256が64桁で再計算一致する
+  input:
+    export_kind: search_json
+  expected:
+    passed: true
+    digest_length: 64
+  assertion: result.passed == true and result.id == "AT-COMP-012" and result.rule_id == "CR-012" and test.id == "AT-COMP-012"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-012
+- id: AT-COMP-013
+  category: 計算契約/監査payload秘密値排除
+  requirement_id: FR-COMP-001
+  given: document.created dataとpassword keyを含むdataを用意する [AT-COMP-013]
+  when: 固定envelopeをcanonicalizeしdenylistを評価する
+  then: 通常payload hashは一致しpassword payloadは拒否される
+  input:
+    event_type: document.created
+    forbidden_key: password
+  expected:
+    passed: true
+    secret_rejected: true
+  assertion: result.passed == true and result.id == "AT-COMP-013" and result.rule_id == "CR-013" and test.id == "AT-COMP-013"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-013
+- id: AT-COMP-014
+  category: 計算契約/HMAC chain N件構築
+  requirement_id: FR-COMP-001
+  given: key K×32、segment seg1、5件の連番eventを用意する [AT-COMP-014]
+  when: CR-014の長さ枠付きfield順で各HMACを前件へ連結し全件検証する
+  then: 5/5 eventとheadが検証okになる
+  input:
+    events: 5
+    key_hex: 4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b
+  expected:
+    passed: true
+    events: 5
+    verify: ok
+  assertion: result.passed == true and result.id == "AT-COMP-014" and result.rule_id == "CR-014" and test.id == "AT-COMP-014"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-014
+- id: AT-COMP-015
+  category: 計算契約/HMAC中間改変検知
+  requirement_id: FR-COMP-001
+  given: 正しい5件chainの3件目payloadだけn=999へ変更する [AT-COMP-015]
+  when: payload hashとHMACを先頭から再検証し、DBへsequence=2の先行挿入も試す
+  then: AUDIT_PAYLOAD_HASH_MISMATCHを検出しDB sequence skipも拒否する
+  input:
+    mutated_event_sequence: 3
+    new_n: 999
+  expected:
+    passed: true
+    error: AUDIT_PAYLOAD_HASH_MISMATCH
+  assertion: result.passed == true and result.id == "AT-COMP-015" and result.rule_id == "CR-015" and test.id == "AT-COMP-015"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-015
+- id: AT-COMP-016
+  category: 計算契約/HMAC event削除検知
+  requirement_id: FR-COMP-001
+  given: 連続sequence 1..5のchainからsequence=3を1件削除する [AT-COMP-016]
+  when: event_countと期待sequenceを先頭から照合する
+  then: AUDIT_SEQUENCE_GAPとして削除を検出する
+  input:
+    delete_event_sequence: 3
+    original_count: 5
+  expected:
+    passed: true
+    error: AUDIT_SEQUENCE_GAP
+  assertion: result.passed == true and result.id == "AT-COMP-016" and result.rule_id == "CR-016" and test.id == "AT-COMP-016"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-016
+- id: AT-COMP-017
+  category: 計算契約/HMAC誤鍵再計算拒否
+  requirement_id: FR-COMP-001
+  given: K×32で作成した1件chainとZ×32の誤鍵を用意する [AT-COMP-017]
+  when: segment key_idに対して誤鍵でCR-014を再計算する
+  then: AUDIT_HMAC_MISMATCHを検出する
+  input:
+    correct_key_byte: 4b
+    wrong_key_byte: 5a
+  expected:
+    passed: true
+    error: AUDIT_HMAC_MISMATCH
+  assertion: result.passed == true and result.id == "AT-COMP-017" and result.rule_id == "CR-017" and test.id == "AT-COMP-017"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-017
+- id: AT-COMP-018
+  category: 計算契約/監査鍵material binding
+  requirement_id: FR-COMP-001
+  given: audit-20260625-001と32 raw byte keyを用意する [AT-COMP-018]
+  when: key_id grammar、byte length、SHA-256 fingerprintを検査する
+  then: key_bytes=32でfingerprintが64桁となる
+  input:
+    key_id: audit-20260625-001
+    key_bytes: 32
+  expected:
+    passed: true
+    key_bytes: 32
+  assertion: result.passed == true and result.id == "AT-COMP-018" and result.rule_id == "CR-018" and test.id == "AT-COMP-018"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-018
+- id: AT-COMP-019
+  category: 計算契約/鍵rotation後の旧区間検証
+  requirement_id: FR-COMP-001
+  given: 旧鍵Aのsegmentと新鍵Bの後続segmentをcross-headで結ぶ [AT-COMP-019]
+  when: key_id別keyringで全区間検証後、copyから旧鍵だけ除く
+  then: 両鍵ありはok、旧鍵なしはAUDIT_HISTORICAL_KEY_MISSINGになる
+  input:
+    old_key_id: audit-20260625-001
+    new_key_id: audit-20260626-001
+  expected:
+    passed: true
+    missing_error: AUDIT_HISTORICAL_KEY_MISSING
+  assertion: result.passed == true and result.id == "AT-COMP-019" and result.rule_id == "CR-019" and test.id == "AT-COMP-019"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-019
+- id: AT-COMP-020
+  category: 計算契約/expected_sha256 authoritative resolution
+  requirement_id: FR-COMP-001
+  given: content_version c1に原本path/hashが1行だけ存在するfixtureを作る [AT-COMP-020]
+  when: artifact_type=original_pdf,owner_id=c1でsource mappingを引く
+  then: exactly one authoritative rowとa×64を得る
+  input:
+    artifact_type: original_pdf
+    owner_id: c1
+  expected:
+    passed: true
+    authoritative_rows: 1
+  assertion: result.passed == true and result.id == "AT-COMP-020" and result.rule_id == "CR-020" and test.id == "AT-COMP-020"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-020
+- id: AT-COMP-021
+  category: 計算契約/原本PDF 1-byte完全性改変
+  requirement_id: FR-COMP-001
+  given: ORIGINAL bytesのexpectedを記録して1 byteだけJへ変える [AT-COMP-021]
+  when: 最終ファイル全bytesのactual SHA-256を再計算する
+  then: outcome=mismatchかつexpected!=actualになる
+  input:
+    before: ORIGINAL
+    after: ORIGJNAL
+  expected:
+    passed: true
+    outcome: mismatch
+  assertion: result.passed == true and result.id == "AT-COMP-021" and result.rule_id == "CR-021" and test.id == "AT-COMP-021"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-021
+- id: AT-COMP-022
+  category: 計算契約/署名PDF 1-byte改変とmissing表現
+  requirement_id: FR-COMP-001
+  given: SIGNED bytesを1 byte反転し、別pathは不存在にする [AT-COMP-022]
+  when: 両pathをCR-021で検査する
+  then: 署名PDF=mismatch、missingはactual=null/error_code=FILE_MISSINGとなる
+  input:
+    signed_mutation_offset: 0
+    missing_path: none
+  expected:
+    passed: true
+    signed_outcome: mismatch
+    missing_actual: null
+  assertion: result.passed == true and result.id == "AT-COMP-022" and result.rule_id == "CR-022" and test.id == "AT-COMP-022"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-022
+- id: AT-COMP-023
+  category: 計算契約/reviewer token digest
+  requirement_id: FR-COMP-001
+  given: 0..31の32 bytesとpepper P×32を用意する [AT-COMP-023]
+  when: base64url-no-padding tokenをdomain付きHMAC-SHA256する
+  then: token長43、誤pepper digest不一致となる
+  input:
+    raw_bytes: 32
+    pepper: PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+  expected:
+    passed: true
+    token_length: 43
+  assertion: result.passed == true and result.id == "AT-COMP-023" and result.rule_id == "CR-023" and test.id == "AT-COMP-023"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-023
+- id: AT-COMP-024
+  category: 計算契約/access code Argon2id
+  requirement_id: FR-COMP-001
+  given: 20 random-byte相当fixtureから32-char base32を作る [AT-COMP-024]
+  when: 8群表示しm=65536,t=3,p=1のArgon2id PHCへhash/verifyする
+  then: 正しいcodeだけverifyされ誤codeは拒否される
+  input:
+    raw_bytes: 20
+    groups: 8
+  expected:
+    passed: true
+    wrong_code_rejected: true
+  assertion: result.passed == true and result.id == "AT-COMP-024" and result.rule_id == "CR-024" and test.id == "AT-COMP-024"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-024
+- id: AT-COMP-025
+  category: 計算契約/session/CSRF domain separation
+  requirement_id: FR-COMP-001
+  given: 同一token T×32とsession key S×32を用意する [AT-COMP-025]
+  when: SESSIONとCSRFの異なるprefixでHMACする
+  then: 2 digestが異なり各64桁になる
+  input:
+    same_token: true
+    domains:
+    - SESSION
+    - CSRF
+  expected:
+    passed: true
+    domain_separated: true
+  assertion: result.passed == true and result.id == "AT-COMP-025" and result.rule_id == "CR-025" and test.id == "AT-COMP-025"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-025
+- id: AT-COMP-026
+  category: 計算契約/session key rotation revoke_all
+  requirement_id: FR-COMP-001
+  given: 旧key A、新key B、active sessionを用意する [AT-COMP-026]
+  when: keyを置換し全active sessionへ同一rotation時刻のrevoked_atを設定する
+  then: 旧digestは新keyで一致せず全sessionがrevokedになる
+  input:
+    mode: revoke_all
+    sessions: 1
+  expected:
+    passed: true
+    old_revoked: true
+  assertion: result.passed == true and result.id == "AT-COMP-026" and result.rule_id == "CR-026" and test.id == "AT-COMP-026"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-026
+- id: AT-COMP-027
+  category: 計算契約/internal password/history Argon2id
+  requirement_id: FR-COMP-001
+  given: password correct horse batteryを用意する [AT-COMP-027]
+  when: m=131072,t=3,p=1でPHC hashし履歴候補と照合する
+  then: current verify成功かつ同一passwordの履歴再利用を検出する
+  input:
+    password_length: 21
+    history_count: 1
+  expected:
+    passed: true
+    history_reuse_detected: true
+  assertion: result.passed == true and result.id == "AT-COMP-027" and result.rule_id == "CR-027" and test.id == "AT-COMP-027"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-027
+- id: AT-COMP-028
+  category: 計算契約/User-Agent byte-domain hash
+  requirement_id: FR-COMP-001
+  given: latin1 Aを5000 bytes用意する [AT-COMP-028]
+  when: 先頭4096 bytesだけSHA-256しtruncated=trueとする
+  then: 全5000 bytes hashとは異なりhashed_bytes=4096となる
+  input:
+    bytes: 5000
+    limit: 4096
+  expected:
+    passed: true
+    truncated: true
+  assertion: result.passed == true and result.id == "AT-COMP-028" and result.rule_id == "CR-028" and test.id == "AT-COMP-028"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-028
+- id: AT-COMP-029
+  category: 計算契約/取引先正規化
+  requirement_id: FR-COMP-001
+  given: 全角ＡＣＭＥ、Unicode空白、余分なASCII空白を用意する [AT-COMP-029]
+  when: NFKC→casefold→space collapse→NFCを適用する
+  then: acme corpとなり再適用しても不変になる
+  input:
+    source: '  ＡＣＭＥ　Corp  '
+  expected:
+    passed: true
+    normalized: acme corp
+  assertion: result.passed == true and result.id == "AT-COMP-029" and result.rule_id == "CR-029" and test.id == "AT-COMP-029"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-029
+- id: AT-COMP-030
+  category: 計算契約/確認者名binding正規化
+  requirement_id: FR-COMP-001
+  given: 山田と太郎の間に全角空白を持つ入力とASCII空白入力を用意する [AT-COMP-030]
+  when: NFKC/space collapse/casefold/NFCで両方を正規化する
+  then: 両方が同じ「山田 太郎」になる
+  input:
+    names:
+    - ' 山田　太郎 '
+    - 山田 太郎
+  expected:
+    passed: true
+    equivalent_login: true
+  assertion: result.passed == true and result.id == "AT-COMP-030" and result.rule_id == "CR-030" and test.id == "AT-COMP-030"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-030
+- id: AT-COMP-031
+  category: 計算契約/証明書metadata抽出
+  requirement_id: FR-COMP-001
+  given: serial 0x123、CN=PDFAPP Testの自己署名DER証明書を生成する [AT-COMP-031]
+  when: DER SHA-256、RFC4514 subject、uppercase serialを抽出する
+  then: serial=123、subject一致、fingerprint64桁となる
+  input:
+    serial: 291
+    cn: PDFAPP Test
+  expected:
+    passed: true
+    serial_hex: '123'
+  assertion: result.passed == true and result.id == "AT-COMP-031" and result.rule_id == "CR-031" and test.id == "AT-COMP-031"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-031
+- id: AT-COMP-032
+  category: 計算契約/署名validation結果matrix
+  requirement_id: FR-COMP-001
+  given: crypto/trust/evidenceのpass/fail/unavailable組合せを用意する [AT-COMP-032]
+  when: CR-032の優先順位でvalid/invalid/indeterminateへ写像する
+  then: all pass=valid、crypto/trust fail=invalid、evidence unavailable=indeterminateとなる
+  input:
+    cases: 4
+  expected:
+    passed: true
+    indeterminate_preserved: true
+  assertion: result.passed == true and result.id == "AT-COMP-032" and result.rule_id == "CR-032" and test.id == "AT-COMP-032"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-032
+- id: AT-COMP-033
+  category: 計算契約/生成artifact登録
+  requirement_id: FR-COMP-001
+  given: 11-byte canonical JSONをtmp→finalへrenameする [AT-COMP-033]
+  when: hash/sizeをspecialized rowとregistryへ同値登録し即時integrity検査する
+  then: registry値が実bytesと一致しoutcome=matchとなる
+  input:
+    artifact_type: export_json
+    bytes: 11
+  expected:
+    passed: true
+    integrity: match
+  assertion: result.passed == true and result.id == "AT-COMP-033" and result.rule_id == "CR-033" and test.id == "AT-COMP-033"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-033
+- id: AT-COMP-034
+  category: 計算契約/決定的evidence ZIP
+  requirement_id: FR-COMP-001
+  given: a.txt=A,b.txt=Bを異なる挿入順で2回buildする [AT-COMP-034]
+  when: UTF-8順、ZIP_STORED、1980時刻、0644 modeでmanifest込みarchiveを作る
+  then: 2 archiveがbyte-identicalでSHA-256も一致する
+  input:
+    entries:
+    - b.txt
+    - a.txt
+    builds: 2
+  expected:
+    passed: true
+    byte_identical: true
+  assertion: result.passed == true and result.id == "AT-COMP-034" and result.rule_id == "CR-034" and test.id == "AT-COMP-034"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-034
+- id: AT-COMP-035
+  category: 計算契約/UUIDv7とUTC6 timestamp
+  requirement_id: FR-COMP-001
+  given: 同一millisecondのUUIDv7 seed、+09:00 timestamp、60秒duration、naive datetimeを用意する [AT-COMP-035]
+  when: UUIDv7を連続生成し、外部timestampをUTC6へ変換し、expiryをnow+60秒で算出し、naive値を変換する
+  then: UUIDは単調増加し、時刻は6桁Z形式、expiryは厳密に60秒後、naive値は拒否される
+  input:
+    source: '2026-06-25T09:01:02.000003+09:00'
+    duration_seconds: 60
+    naive: '2026-06-25T00:01:02.000003'
+  expected:
+    passed: true
+    normalized: '2026-06-25T00:01:02.000003Z'
+    expires: '2026-06-25T00:02:02.000003Z'
+    naive_rejected: true
+  assertion: result.passed == true and result.id == "AT-COMP-035" and result.rule_id == "CR-035" and test.id == "AT-COMP-035"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-035
+- id: AT-COMP-036
+  category: 計算契約/row_version DB強制
+  requirement_id: FR-COMP-001
+  given: row_version=1のinternal_userを実SQLiteへinsertする [AT-COMP-036]
+  when: incrementなしUPDATEとWHERE version=1で+1 UPDATEを順に行う
+  then: 前者をDBが拒否し後者row_version=2になる
+  input:
+    table: internal_users
+    initial: 1
+  expected:
+    passed: true
+    new_row_version: 2
+  assertion: result.passed == true and result.id == "AT-COMP-036" and result.rule_id == "CR-036" and test.id == "AT-COMP-036"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-036
+- id: AT-COMP-037
+  category: 計算契約/pagination cursor HMAC
+  requirement_id: FR-COMP-001
+  given: filter hash a×64、last tuple、1時間expiryを用意する [AT-COMP-037]
+  when: canonical payloadとsession-key HMACでcursorを生成し末尾1文字改変する
+  then: 正規cursorはdecodeでき改変cursorはINVALID_CURSORになる
+  input:
+    sort: created_at_desc
+    filter_hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  expected:
+    passed: true
+    tamper_rejected: true
+  assertion: result.passed == true and result.id == "AT-COMP-037" and result.rule_id == "CR-037" and test.id == "AT-COMP-037"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-037
+- id: AT-COMP-038
+  category: 計算契約/派生API値の固定式
+  requirement_id: FR-COMP-001
+  given: reviewer_count=3のdocumentとcurrent content versionへ3 reviewer_slotsを実SQLiteに登録する [AT-COMP-038]
+  when: authoritative DB行からreviewer_countと他の派生値を算出する
+  then: 保存reviewer_countがCOUNT(reviewer_slots)=3と一致し、quorum/readiness等も固定式どおりになる
+  input:
+    document_id: d1
+    content_version_id: c1
+    slot_numbers:
+    - 1
+    - 2
+    - 3
+  expected:
+    passed: true
+    reviewer_count_stored: 3
+    reviewer_slots_count: 3
+    approval_quorum: 2
+    readiness: ready
+  assertion: result.passed == true and result.id == "AT-COMP-038" and result.rule_id == "CR-038" and test.id == "AT-COMP-038"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-038
+- id: AT-COMP-039
+  category: 計算契約/job lease排他
+  requirement_id: FR-COMP-001
+  given: queued job row_version=1とworker w1/w2を用意する [AT-COMP-039]
+  when: 同じeligibility/row_versionで順にconditional UPDATEする
+  then: w1だけrowcount=1、w2=0、attempts=1,row_version=2となる
+  input:
+    workers:
+    - w1
+    - w2
+    lease_seconds: 60
+  expected:
+    passed: true
+    second_owner_rows: 0
+  assertion: result.passed == true and result.id == "AT-COMP-039" and result.rule_id == "CR-039" and test.id == "AT-COMP-039"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-039
+- id: AT-COMP-040
+  category: 計算契約/孤立metadata HMAC secret除去
+  requirement_id: FR-COMP-001
+  given: configuration/docker/scripts/docs/promptsのnormative filesを列挙する [AT-COMP-040]
+  when: 廃止variable名とmount名を全文検索する
+  then: operational referenceが0件となる
+  input:
+    forbidden:
+    - PDFAPP_METADATA_HMAC_KEY_FILE
+    - metadata_hmac_key
+  expected:
+    passed: true
+    orphan_references: []
+  assertion: result.passed == true and result.id == "AT-COMP-040" and result.rule_id == "CR-040" and test.id == "AT-COMP-040"
+  executor:
+    kind: computation_rule
+    result_id: AT-COMP-040

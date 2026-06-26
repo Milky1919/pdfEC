@@ -1,0 +1,139 @@
+version: 3.2.0
+source: contracts/database/schema.sql
+machines:
+  documents.lifecycle_status:
+    states:
+    - draft
+    - reviewing
+    - signing
+    - signed
+    - expired
+    - logically_deleted
+    - purged
+    initial: draft
+    transitions:
+      draft:
+      - reviewing
+      reviewing:
+      - signing
+      - expired
+      - logically_deleted
+      signing:
+      - signed
+      - reviewing
+      signed:
+      - expired
+      - logically_deleted
+      expired:
+      - logically_deleted
+      - purged
+      logically_deleted:
+      - reviewing
+      - purged
+      purged: []
+  content_versions.status:
+    states:
+    - uploaded
+    - reviewing
+    - approved
+    - signing
+    - signed
+    - superseded
+    - voided
+    - quarantined
+    initial: uploaded
+    transitions:
+      uploaded:
+      - reviewing
+      reviewing:
+      - approved
+      - voided
+      - quarantined
+      approved:
+      - signing
+      signing:
+      - signed
+      - reviewing
+      - quarantined
+      signed:
+      - superseded
+      - voided
+      - quarantined
+      superseded: []
+      voided: []
+      quarantined: []
+  signing_jobs.state:
+    states:
+    - queued
+    - running
+    - succeeded
+    - failed
+    - cancelled
+    initial: queued
+    transitions:
+      queued:
+      - running
+      - cancelled
+      running:
+      - succeeded
+      - failed
+      - queued
+      - cancelled
+      failed:
+      - queued
+      succeeded: []
+      cancelled: []
+  export_jobs.state:
+    states:
+    - queued
+    - running
+    - succeeded
+    - failed
+    - expired
+    initial: queued
+    transitions:
+      queued:
+      - running
+      - failed
+      running:
+      - succeeded
+      - failed
+      succeeded:
+      - expired
+      failed: []
+      expired: []
+  change_requests.state:
+    states:
+    - draft
+    - submitted
+    - under_review
+    - approved
+    - rejected
+    - executing
+    - completed
+    - failed
+    - cancelled
+    initial: draft
+    transitions:
+      draft:
+      - submitted
+      submitted:
+      - under_review
+      - rejected
+      - cancelled
+      under_review:
+      - approved
+      - rejected
+      - cancelled
+      approved:
+      - executing
+      - cancelled
+      executing:
+      - completed
+      - failed
+      failed:
+      - executing
+      rejected: []
+      completed: []
+      cancelled: []
+db_enforcement: true

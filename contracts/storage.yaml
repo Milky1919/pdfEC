@@ -1,0 +1,77 @@
+version: 3.2.0
+root: /data
+mount_strategy: single persistent mount /data with least-privilege service subpaths documented below
+paths:
+  database:
+    path: /data/db
+    writers:
+    - web
+    - signer
+    - worker
+    - bootstrap
+  originals:
+    path: /data/blobs/original
+    writers:
+    - web
+    readers:
+    - web
+    - signer
+    - worker
+  signed:
+    path: /data/blobs/signed
+    writers:
+    - signer
+    readers:
+    - web
+    - worker
+  staging:
+    path: /data/blobs/staging
+    writers:
+    - web
+    - worker
+    readers:
+    - signer
+  policies:
+    path: /data/policies
+    writers:
+    - web
+    readers:
+    - web
+    - worker
+  exports:
+    path: /data/exports
+    writers:
+    - worker
+    readers:
+    - web
+    - worker
+  tmp:
+    path: /data/tmp
+    writers:
+    - web
+    - signer
+    - worker
+  quarantine:
+    path: /data/quarantine
+    writers:
+    - worker
+    - signer
+    readers:
+    - worker
+    - web
+  reports:
+    path: /data/reports
+    writers:
+    - worker
+    readers:
+    - web
+    - worker
+  backups:
+    path: /data/backups
+    writers:
+    - worker
+    readers:
+    - worker
+static_serving_forbidden:
+- /data
+restore_test_root: ${TMPDIR}/pdfapp-restore-test-<uuid>

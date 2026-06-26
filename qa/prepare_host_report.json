@@ -1,0 +1,14 @@
+{
+  "nonroot_exit": 77,
+  "root_exit": 0,
+  "active_key_id": "audit-20260625-001",
+  "key_mode": "440",
+  "key_owner": "0:10001",
+  "keyring_mode": "550",
+  "keyring_owner": "0:10001",
+  "active_id_mode": "440",
+  "key_bytes": 32,
+  "session_key_bytes": 32,
+  "token_pepper_bytes": 32,
+  "active_key_id_valid": true
+}

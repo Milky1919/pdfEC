@@ -1,0 +1,12 @@
+{
+  "exit_code": 0,
+  "live": {
+    "status": "live"
+  },
+  "ready": {
+    "status": "seed-ready",
+    "contract_version": "3.2.0",
+    "product_complete": false
+  },
+  "product_complete_claimed": false
+}

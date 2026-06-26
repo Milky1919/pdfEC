@@ -1,0 +1,29 @@
+version: 3.2.0
+required_product_paths:
+- src/pdfapp
+- tests
+- migrations
+- docker/Dockerfile
+- docker/compose.yaml
+- docs/OPERATOR_RUNBOOK.md
+- reports
+forbidden_patterns:
+- '**/.env'
+- '**/*.p12'
+- '**/*passphrase*'
+- '**/__pycache__/**'
+- '**/.pytest_cache/**'
+required_commands:
+- python -m pytest -q
+- python -m ruff check .
+- python -m mypy src
+- docker compose config
+- docker compose build --pull=false
+completion_artifacts:
+- release/source.tar.gz
+- release/image.tar
+- reports/junit.xml
+- reports/sbom.cdx.json
+- reports/vulnerability-scan.json
+- IMPLEMENTATION_COMPLETION_REPORT.md
+- IMPLEMENTATION_DECISIONS.md

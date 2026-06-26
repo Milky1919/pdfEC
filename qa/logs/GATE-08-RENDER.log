@@ -1,0 +1,14 @@
+render:integrated:convert
+render:integrated:raster
+render:integrated:contacts
+render:integrated:done
+render:policy:convert
+render:policy:raster
+render:policy:contacts
+render:policy:done
+render:forms:convert
+render:forms:raster
+render:forms:contacts
+render:forms:done
+{"passed": true, "pages": "30/30", "issues": 0, "contacts": 6}
+exit_code=0

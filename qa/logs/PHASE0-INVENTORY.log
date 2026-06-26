@@ -1,0 +1,2 @@
+PASS inventory: version=3.2.0 canonical_exists=True integrated_docx=['consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx'] source_contracts=17 gaps=40 counts_ok=True
+SUMMARY 1/1 passed

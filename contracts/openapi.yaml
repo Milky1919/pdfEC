@@ -1,0 +1,5113 @@
+openapi: 3.1.1
+info:
+  title: PDF確認・電子署名・電子取引保存 API
+  version: 3.2.0
+servers:
+- url: https://localhost
+paths:
+  /api/internal/auth/login:
+    post:
+      operationId: internalAuthLogin
+      summary: 管理者ログイン
+      tags:
+      - internal
+      x-roles:
+      - PUBLIC
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalLoginRequest'
+  /api/internal/auth/logout:
+    post:
+      operationId: internalAuthLogout
+      summary: 管理者ログアウト
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      - OPERATOR
+      responses:
+        '204':
+          description: No Content
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+  /api/internal/auth/session:
+    get:
+      operationId: internalAuthSession
+      summary: 管理者セッション取得
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      - OPERATOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+  /api/internal/auth/password:
+    post:
+      operationId: internalAuthPassword
+      summary: 管理者パスワード変更
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      - OPERATOR
+      responses:
+        '204':
+          description: No Content
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+  /api/internal/users:
+    post:
+      operationId: internalUsersCreate
+      summary: 内部ユーザー作成
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalUser'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalUserCreate'
+    get:
+      operationId: internalUsersList
+      summary: 内部ユーザー一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalUserList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+  /api/internal/users/{user_id}:
+    patch:
+      operationId: internalUsersPatch
+      summary: 内部ユーザー更新
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalUser'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema: &id001
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalUserPatch'
+  /api/internal/documents:
+    post:
+      operationId: documentsCreate
+      summary: PDF・記録登録
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentCreated'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentCreateMultipart'
+      x-max-request-body-bytes: 115343360
+  /api/internal/documents/search:
+    post:
+      operationId: documentsSearch
+      summary: 記録検索
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentSearchResult'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentSearchRequest'
+  /api/internal/documents/{document_id}:
+    get:
+      operationId: documentsGet
+      summary: 記録詳細
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+  /api/internal/documents/{document_id}/events:
+    get:
+      operationId: documentEventsList
+      summary: 文書イベント一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+  /api/internal/documents/{document_id}/versions/{version_id}/original:
+    get:
+      operationId: contentOriginalDownload
+      summary: 原本PDF取得
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Full PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '206':
+          description: Partial PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes [0-9]+-[0-9]+/[0-9]+$
+            Content-Length:
+              schema:
+                type: integer
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '416':
+          description: Range Not Satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes \*/[0-9]+$
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      - name: version_id
+        in: path
+        required: true
+        schema: *id001
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+          pattern: ^bytes=[0-9]+-[0-9]*$
+        description: single byte range only
+      - name: If-Range
+        in: header
+        required: false
+        schema:
+          type: string
+  /api/internal/documents/{document_id}/versions/{version_id}/signed:
+    get:
+      operationId: contentSignedDownload
+      summary: 署名済みPDF取得
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Full PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '206':
+          description: Partial PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes [0-9]+-[0-9]+/[0-9]+$
+            Content-Length:
+              schema:
+                type: integer
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '416':
+          description: Range Not Satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes \*/[0-9]+$
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      - name: version_id
+        in: path
+        required: true
+        schema: *id001
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+          pattern: ^bytes=[0-9]+-[0-9]*$
+        description: single byte range only
+      - name: If-Range
+        in: header
+        required: false
+        schema:
+          type: string
+  /api/internal/documents/{document_id}/reviewer-credentials:
+    post:
+      operationId: reviewerCredentialsReset
+      summary: 確認者資格情報再発行
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerCredentialIssue'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewerCredentialResetRequest'
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/internal/documents/{document_id}/signing/retry:
+    post:
+      operationId: signingRetry
+      summary: 署名再試行
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - OPERATOR
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningJob'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SigningRetryRequest'
+  /api/internal/documents/{document_id}/integrity-checks:
+    post:
+      operationId: integrityCheckCreate
+      summary: 完全性検査開始
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - AUDITOR
+      - OPERATOR
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityCheck'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrityCheckRequest'
+      x-computation-rules:
+      - CR-020
+      - CR-021
+      - CR-022
+    get:
+      operationId: integrityChecksList
+      summary: 完全性検査一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrityCheckList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      x-computation-rules:
+      - CR-020
+      - CR-021
+      - CR-022
+  /api/internal/documents/{document_id}/legal-holds:
+    post:
+      operationId: legalHoldPlace
+      summary: Legal Hold設定
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalHoldEvent'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalHoldCreate'
+    get:
+      operationId: legalHoldsList
+      summary: Legal Hold一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalHoldEventList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+  /api/internal/documents/{document_id}/legal-holds/{hold_id}/release:
+    post:
+      operationId: legalHoldRelease
+      summary: Legal Hold解除
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalHoldEvent'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      - name: hold_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalHoldRelease'
+  /api/internal/documents/{document_id}/change-requests:
+    post:
+      operationId: changeRequestCreate
+      summary: 訂正削除申請作成
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRequestCreate'
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests:
+    get:
+      operationId: changeRequestsList
+      summary: 訂正削除申請一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequestList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests/{request_id}:
+    get:
+      operationId: changeRequestGet
+      summary: 訂正削除申請詳細
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests/{request_id}/replacement-pdf:
+    put:
+      operationId: changeRequestReplacementPdfPut
+      summary: 訂正版PDF投入
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectionPayload'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"rv-[1-9][0-9]*"$
+      - name: X-Content-SHA256
+        in: header
+        required: true
+        schema: &id004
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-001
+        x-computation-rule: CR-004
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              $ref: '#/components/schemas/PdfBinary'
+      x-computation-rules:
+      - CR-001
+      - CR-002
+      - CR-003
+      - CR-004
+      - CR-009
+  /api/internal/change-requests/{request_id}/submit:
+    post:
+      operationId: changeRequestSubmit
+      summary: 訂正削除申請提出
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionReason'
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests/{request_id}/approve:
+    post:
+      operationId: changeRequestApprove
+      summary: 訂正削除申請承認
+      tags:
+      - internal
+      x-roles:
+      - CHANGE_APPROVER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionReason'
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests/{request_id}/reject:
+    post:
+      operationId: changeRequestReject
+      summary: 訂正削除申請却下
+      tags:
+      - internal
+      x-roles:
+      - CHANGE_APPROVER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionReason'
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests/{request_id}/cancel:
+    post:
+      operationId: changeRequestCancel
+      summary: 訂正削除申請取消
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionReason'
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/change-requests/{request_id}/execute:
+    post:
+      operationId: changeRequestExecute
+      summary: 訂正削除実行
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - OPERATOR
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRequest'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: request_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionReason'
+      x-computation-rules:
+      - CR-008
+      - CR-009
+      - CR-010
+      - CR-036
+      - CR-038
+  /api/internal/policies:
+    post:
+      operationId: policyCreate
+      summary: 規程登録
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyDocument'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PolicyMultipart'
+      x-max-request-body-bytes: 115343360
+    get:
+      operationId: policiesList
+      summary: 規程一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyDocumentList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+  /api/internal/policies/{policy_id}:
+    get:
+      operationId: policyGet
+      summary: 規程詳細
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyDocument'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema: *id001
+  /api/internal/policies/{policy_id}/activate:
+    post:
+      operationId: policyActivate
+      summary: 規程有効化
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyActivation'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyActivateRequest'
+  /api/internal/policies/{policy_id}/download:
+    get:
+      operationId: policyDownload
+      summary: 規程ファイル取得
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - CHANGE_APPROVER
+      - AUDITOR
+      responses:
+        '200':
+          description: Policy artifact
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PolicyBinary'
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                $ref: '#/components/schemas/PolicyBinary'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema: *id001
+  /api/internal/exports:
+    post:
+      operationId: exportCreate
+      summary: 出力ジョブ作成
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - AUDITOR
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportCreateRequest'
+      x-computation-rules:
+      - CR-011
+      - CR-012
+      - CR-033
+      - CR-034
+      - CR-037
+      - CR-039
+    get:
+      operationId: exportsList
+      summary: 出力ジョブ一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJobList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      x-computation-rules:
+      - CR-011
+      - CR-012
+      - CR-033
+      - CR-034
+      - CR-037
+      - CR-039
+  /api/internal/exports/{export_id}:
+    get:
+      operationId: exportGet
+      summary: 出力ジョブ詳細
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: export_id
+        in: path
+        required: true
+        schema: *id001
+      x-computation-rules:
+      - CR-011
+      - CR-012
+      - CR-033
+      - CR-034
+      - CR-037
+      - CR-039
+  /api/internal/exports/{export_id}/download:
+    get:
+      operationId: exportDownload
+      summary: 出力成果物取得
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      - AUDITOR
+      responses:
+        '200':
+          description: Export artifact selected by job kind
+          content:
+            application/zip:
+              schema:
+                $ref: '#/components/schemas/ExportBinary'
+            text/csv:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ExportBinary'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      parameters:
+      - name: export_id
+        in: path
+        required: true
+        schema: *id001
+      x-computation-rules:
+      - CR-011
+      - CR-012
+      - CR-033
+      - CR-034
+      - CR-037
+      - CR-039
+  /api/internal/audit-events:
+    get:
+      operationId: auditEventsSearch
+      summary: 監査ログ検索
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - AUDITOR
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      x-computation-rules:
+      - CR-013
+      - CR-014
+      - CR-015
+      - CR-016
+      - CR-017
+      - CR-018
+      - CR-019
+  /api/internal/health/ready:
+    get:
+      operationId: readinessGet
+      summary: システムreadiness
+      tags:
+      - internal
+      x-roles:
+      - PUBLIC
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /api/reviewer/auth/login:
+    post:
+      operationId: reviewerAuthLogin
+      summary: 確認者ログイン
+      tags:
+      - reviewer
+      x-roles:
+      - PUBLIC
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerSession'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewerLoginRequest'
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/reviewer/auth/logout:
+    post:
+      operationId: reviewerAuthLogout
+      summary: 確認者ログアウト
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '204':
+          description: No Content
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/reviewer/auth/session:
+    get:
+      operationId: reviewerAuthSession
+      summary: 確認者セッション取得
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerSession'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/reviewer/pdf:
+    get:
+      operationId: reviewerPdfGet
+      summary: 確認用PDF閲覧
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '200':
+          description: Full PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '206':
+          description: Partial PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes [0-9]+-[0-9]+/[0-9]+$
+            Content-Length:
+              schema:
+                type: integer
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '416':
+          description: Range Not Satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes \*/[0-9]+$
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      parameters:
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+          pattern: ^bytes=[0-9]+-[0-9]*$
+        description: single byte range only
+      - name: If-Range
+        in: header
+        required: false
+        schema:
+          type: string
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/reviewer/decision:
+    put:
+      operationId: reviewerDecisionPut
+      summary: OK登録
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerDecision'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewerDecisionRequest'
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+    delete:
+      operationId: reviewerDecisionDelete
+      summary: OK取消
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewerDecision'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/reviewer/signed-pdf:
+    get:
+      operationId: reviewerSignedPdfGet
+      summary: 署名済みPDF取得
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '200':
+          description: Full PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '206':
+          description: Partial PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes [0-9]+-[0-9]+/[0-9]+$
+            Content-Length:
+              schema:
+                type: integer
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '416':
+          description: Range Not Satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes \*/[0-9]+$
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      parameters:
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+          pattern: ^bytes=[0-9]+-[0-9]*$
+        description: single byte range only
+      - name: If-Range
+        in: header
+        required: false
+        schema:
+          type: string
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+  /api/reviewer/events:
+    get:
+      operationId: reviewerEventsGet
+      summary: 進捗SSE
+      tags:
+      - reviewer
+      x-roles:
+      - REVIEWER
+      responses:
+        '200':
+          description: SSE stream
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-cache
+            X-Accel-Buffering:
+              schema:
+                type: string
+              example: 'no'
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/SseStream'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validation Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate Limited
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - reviewerSession: []
+      parameters:
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 128
+      x-computation-rules:
+      - CR-023
+      - CR-024
+      - CR-025
+      - CR-030
+components:
+  securitySchemes:
+    internalSession:
+      type: apiKey
+      in: cookie
+      name: __Host-pdfapp_session
+    reviewerSession:
+      type: apiKey
+      in: cookie
+      name: __Host-pdfapp_reviewer
+  schemas:
+    EmptyResponse:
+      type: object
+      additionalProperties: false
+      properties: {}
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        correlation_id:
+          type: string
+      required:
+      - code
+      - message
+      - correlation_id
+    InternalLoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          minLength: 12
+          maxLength: 256
+      required:
+      - username
+      - password
+    PasswordChangeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        current_password:
+          type: string
+          minLength: 12
+        new_password:
+          type: string
+          minLength: 16
+          maxLength: 256
+      required:
+      - current_password
+      - new_password
+    SessionInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        user_id: *id001
+        username:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        expires_at: &id002
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+      required:
+      - user_id
+      - username
+      - roles
+      - expires_at
+    InternalUserCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 128
+        password:
+          type: string
+          minLength: 16
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - SYSTEM_ADMIN
+            - RECORDS_MANAGER
+            - CHANGE_APPROVER
+            - AUDITOR
+            - OPERATOR
+      required:
+      - username
+      - password
+      - roles
+    InternalUserPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        active:
+          type: boolean
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - SYSTEM_ADMIN
+            - RECORDS_MANAGER
+            - CHANGE_APPROVER
+            - AUDITOR
+            - OPERATOR
+        row_version:
+          type: integer
+          minimum: 1
+          x-computation-rule: CR-036
+      required:
+      - row_version
+    InternalUser:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        username:
+          type: string
+        active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+      required:
+      - id
+      - username
+      - active
+      - roles
+      - row_version
+    InternalUserList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InternalUser'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+      required:
+      - items
+      - next_cursor
+    TransactionMetadata:
+      type: object
+      additionalProperties: false
+      properties:
+        transaction_date:
+          type: string
+          format: date
+        amount_minor:
+          type: integer
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        counterparty:
+          type: string
+          minLength: 1
+          maxLength: 300
+        document_type:
+          type: string
+          minLength: 1
+        direction:
+          type: string
+          enum:
+          - received
+          - issued
+        slip_number:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+      required:
+      - transaction_date
+      - amount_minor
+      - currency
+      - counterparty
+      - document_type
+      - direction
+    DocumentCreateMetadata:
+      type: object
+      additionalProperties: false
+      properties:
+        record_kind:
+          type: string
+          enum:
+          - electronic_transaction
+          - internal_document
+          - other
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        deadline_at: *id002
+        retention_until:
+          type: string
+          format: date
+        reviewer_count:
+          type: integer
+          minimum: 1
+          maximum: 100
+        transaction:
+          oneOf:
+          - $ref: '#/components/schemas/TransactionMetadata'
+          - type: 'null'
+      required:
+      - record_kind
+      - title
+      - deadline_at
+      - retention_until
+      - reviewer_count
+      allOf:
+      - if:
+          properties:
+            record_kind:
+              const: electronic_transaction
+          required:
+          - record_kind
+        then:
+          required:
+          - transaction
+          properties:
+            transaction:
+              $ref: '#/components/schemas/TransactionMetadata'
+    DocumentCreateMultipart:
+      type: object
+      additionalProperties: false
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DocumentCreateMetadata'
+        file:
+          type: string
+          format: binary
+      required:
+      - metadata
+      - file
+    ReviewerCredential:
+      type: object
+      additionalProperties: false
+      properties:
+        slot_id: *id001
+        fragment_url:
+          type: string
+          format: uri
+          description: 'URL whose fragment is exactly #token=<43-character base64url token>; raw token is returned only once.'
+          x-computation-rule: CR-023
+        access_code:
+          type: string
+          pattern: ^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){7}$
+          x-computation-rule: CR-024
+      required:
+      - slot_id
+      - fragment_url
+      - access_code
+    DocumentCreated:
+      type: object
+      additionalProperties: false
+      properties:
+        document_id: *id001
+        content_version_id: *id001
+        metadata_version_id: *id001
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+        reviewer_credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewerCredential'
+      required:
+      - document_id
+      - content_version_id
+      - metadata_version_id
+      - row_version
+      - reviewer_credentials
+    DocumentSearchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        record_kind:
+          type:
+          - string
+          - 'null'
+          enum:
+          - electronic_transaction
+          - internal_document
+          - other
+          - null
+        transaction_date_from:
+          type:
+          - string
+          - 'null'
+          format: date
+        transaction_date_to:
+          type:
+          - string
+          - 'null'
+          format: date
+        amount_min:
+          type:
+          - integer
+          - 'null'
+        amount_max:
+          type:
+          - integer
+          - 'null'
+        counterparty:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+        states:
+          type: array
+          items:
+            type: string
+            enum: &id003
+            - draft
+            - reviewing
+            - signing
+            - signed
+            - expired
+            - logically_deleted
+            - purged
+        include_superseded:
+          type: boolean
+          default: false
+        include_logically_deleted:
+          type: boolean
+          default: false
+        cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+        sort:
+          type: string
+          enum:
+          - transaction_date_asc
+          - transaction_date_desc
+          - created_at_asc
+          - created_at_desc
+      required:
+      - limit
+      - sort
+    DocumentSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        document_id: *id001
+        record_kind:
+          type: string
+        title:
+          type: string
+        lifecycle_status:
+          type: string
+          enum: *id003
+        current_content_version_id:
+          type:
+          - string
+          - 'null'
+        current_metadata_version_id:
+          type:
+          - string
+          - 'null'
+        transaction:
+          oneOf:
+          - $ref: '#/components/schemas/TransactionMetadata'
+          - type: 'null'
+        deadline_at: *id002
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+        has_changes:
+          type: boolean
+          x-computation-rule: CR-038
+        legal_hold_active:
+          type: boolean
+          x-computation-rule: CR-038
+      required:
+      - document_id
+      - record_kind
+      - title
+      - lifecycle_status
+      - deadline_at
+      - row_version
+      - has_changes
+      - legal_hold_active
+    DocumentSearchResult:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentSummary'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+        total_estimate:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - next_cursor
+      - total_estimate
+    DocumentDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        document:
+          $ref: '#/components/schemas/DocumentSummary'
+        content_versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContentVersion'
+        metadata_versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetadataVersion'
+      required:
+      - document
+      - content_versions
+      - metadata_versions
+    ContentVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        document_id: *id001
+        version_no:
+          type: integer
+          x-computation-rule: CR-036
+        status:
+          type: string
+          enum:
+          - uploaded
+          - reviewing
+          - approved
+          - signing
+          - signed
+          - superseded
+          - voided
+          - quarantined
+        original_sha256: *id004
+        signed_sha256:
+          oneOf:
+          - *id004
+          - type: 'null'
+          x-computation-rule: CR-001
+        metadata_snapshot_sha256: *id004
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+      required:
+      - id
+      - document_id
+      - version_no
+      - status
+      - original_sha256
+      - metadata_snapshot_sha256
+      - row_version
+    MetadataVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        document_id: *id001
+        version_no:
+          type: integer
+          x-computation-rule: CR-036
+        metadata_sha256: *id004
+        transaction:
+          oneOf:
+          - $ref: '#/components/schemas/TransactionMetadata'
+          - type: 'null'
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+      required:
+      - id
+      - document_id
+      - version_no
+      - metadata_sha256
+      - transaction
+      - row_version
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        segment_id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$
+          x-computation-rule: CR-015
+        event_sequence:
+          type: integer
+          minimum: 1
+          x-computation-rule: CR-015
+        event_type:
+          type: string
+        actor_type:
+          type: string
+        actor_id:
+          type:
+          - string
+          - 'null'
+        document_id:
+          type:
+          - string
+          - 'null'
+        content_version_id:
+          type:
+          - string
+          - 'null'
+        occurred_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+        payload_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-013
+        previous_hmac:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-014
+        event_hmac:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-014
+      required:
+      - id
+      - segment_id
+      - event_sequence
+      - event_type
+      - actor_type
+      - occurred_at
+      - payload_sha256
+      - previous_hmac
+      - event_hmac
+    AuditEventList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+      required:
+      - items
+      - next_cursor
+    ReviewerCredentialResetRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        slot_ids:
+          type: array
+          minItems: 1
+          items: *id001
+        reason:
+          type: string
+          minLength: 10
+        clear_decision:
+          type: boolean
+      required:
+      - slot_ids
+      - reason
+      - clear_decision
+    ReviewerCredentialIssue:
+      type: object
+      additionalProperties: false
+      properties:
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewerCredential'
+        issued_at: *id002
+      required:
+      - credentials
+      - issued_at
+    SigningRetryRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 10
+        expected_document_row_version:
+          type: integer
+          minimum: 1
+      required:
+      - reason
+      - expected_document_row_version
+    SigningJob:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        content_version_id: *id001
+        state:
+          type: string
+        attempts:
+          type: integer
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+      required:
+      - id
+      - content_version_id
+      - state
+      - attempts
+      - row_version
+    IntegrityCheckRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        artifact_types:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+        reason:
+          type: string
+          minLength: 3
+      required:
+      - artifact_types
+      - reason
+    IntegrityCheck:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        artifact_type:
+          type: string
+        expected_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-020
+        actual_sha256:
+          oneOf:
+          - &id005
+            type: string
+            pattern: ^[0-9a-f]{64}$
+          - type: 'null'
+          x-computation-rule: CR-021
+        outcome:
+          type: string
+          enum:
+          - match
+          - mismatch
+          - missing
+          - error
+          x-computation-rule: CR-021
+        checked_at: *id002
+        details:
+          type: object
+          additionalProperties: false
+          properties:
+            profile:
+              const: PDFAPP-INTEGRITY-DETAIL-1
+            verifier_version:
+              type: string
+            error_code:
+              type:
+              - string
+              - 'null'
+            observed_size:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+          required:
+          - profile
+          - verifier_version
+          - error_code
+          - observed_size
+          x-computation-rule: CR-022
+      required:
+      - id
+      - artifact_type
+      - expected_sha256
+      - actual_sha256
+      - outcome
+      - checked_at
+      - details
+    IntegrityCheckList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrityCheck'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+      required:
+      - items
+      - next_cursor
+    LegalHoldCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        hold_id: *id001
+        reason:
+          type: string
+          minLength: 10
+      required:
+      - hold_id
+      - reason
+    LegalHoldRelease:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 10
+      required:
+      - reason
+    LegalHoldEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        hold_id: *id001
+        document_id: *id001
+        event_type:
+          type: string
+          enum:
+          - place
+          - release
+        reason:
+          type: string
+        actor_user_id: *id001
+        event_at: *id002
+      required:
+      - id
+      - hold_id
+      - document_id
+      - event_type
+      - reason
+      - actor_user_id
+      - event_at
+    LegalHoldEventList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalHoldEvent'
+      required:
+      - items
+    ChangeRequestCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        request_type:
+          type: string
+          enum:
+          - content_correction
+          - metadata_correction
+          - logical_delete
+          - restore
+          - physical_purge
+        reason:
+          type: string
+          minLength: 10
+        expected_document_row_version:
+          type: integer
+          minimum: 1
+        proposed_metadata:
+          oneOf:
+          - $ref: '#/components/schemas/MetadataCorrectionInput'
+          - type: 'null'
+      required:
+      - request_type
+      - reason
+      - expected_document_row_version
+      x-server-computed-fields:
+        before_content_version_id: CR-008
+        before_metadata_version_id: CR-008
+        before_snapshot_sha256: CR-008
+        proposed_snapshot_sha256: CR-009
+    ChangeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        document_id: *id001
+        request_type:
+          type: string
+        state:
+          type: string
+          enum:
+          - draft
+          - submitted
+          - under_review
+          - approved
+          - rejected
+          - executing
+          - completed
+          - failed
+          - cancelled
+        requested_by: *id001
+        reason:
+          type: string
+        expected_document_row_version:
+          type: integer
+        before_content_version_id:
+          type:
+          - string
+          - 'null'
+        before_metadata_version_id:
+          type:
+          - string
+          - 'null'
+        result_content_version_id:
+          type:
+          - string
+          - 'null'
+        result_metadata_version_id:
+          type:
+          - string
+          - 'null'
+        before_snapshot_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-008
+        proposed_snapshot_sha256:
+          oneOf:
+          - *id005
+          - type: 'null'
+          x-computation-rule: CR-009
+        result_snapshot_sha256:
+          oneOf:
+          - *id005
+          - type: 'null'
+          x-computation-rule: CR-010
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+        approval_quorum:
+          type: integer
+          x-computation-rule: CR-038
+      required:
+      - id
+      - document_id
+      - request_type
+      - state
+      - requested_by
+      - reason
+      - expected_document_row_version
+      - before_snapshot_sha256
+      - proposed_snapshot_sha256
+      - row_version
+      - approval_quorum
+    ChangeRequestList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeRequest'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+      required:
+      - items
+      - next_cursor
+    CorrectionPayload:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        change_request_id: *id001
+        sha256: *id004
+        byte_size:
+          type: integer
+          x-computation-rule: CR-002
+        page_count:
+          type: integer
+          x-computation-rule: CR-002
+        uploaded_at: *id002
+      required:
+      - id
+      - change_request_id
+      - sha256
+      - byte_size
+      - page_count
+      - uploaded_at
+    ActionReason:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 3
+        expected_row_version:
+          type: integer
+          minimum: 1
+      required:
+      - reason
+      - expected_row_version
+    PolicyMultipart:
+      type: object
+      additionalProperties: false
+      properties:
+        metadata:
+          $ref: '#/components/schemas/PolicyMetadata'
+        docx_file:
+          type: string
+          format: binary
+        pdf_file:
+          type: string
+          format: binary
+      required:
+      - metadata
+      - docx_file
+      - pdf_file
+    PolicyDocument:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        policy_code:
+          type: string
+        version:
+          type: string
+        docx_sha256: *id004
+        pdf_sha256: *id004
+        effective_at: *id002
+        active:
+          type: boolean
+      required:
+      - id
+      - policy_code
+      - version
+      - docx_sha256
+      - pdf_sha256
+      - effective_at
+      - active
+    PolicyDocumentList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicyDocument'
+      required:
+      - items
+    PolicyActivateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 10
+      required:
+      - reason
+    PolicyActivation:
+      type: object
+      additionalProperties: false
+      properties:
+        policy_code:
+          type: string
+        policy_id: *id001
+        activated_at: *id002
+        activated_by: *id001
+      required:
+      - policy_code
+      - policy_id
+      - activated_at
+      - activated_by
+    ExportCreateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        export_kind:
+          type: string
+          enum:
+          - search_csv
+          - search_json
+          - search_pdf
+          - change_history
+          - integrity_report
+          - evidence_zip
+        search:
+          $ref: '#/components/schemas/DocumentSearchRequest'
+      required:
+      - export_kind
+      - search
+    ExportJob:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+          - expired
+        export_kind:
+          type: string
+        query_sha256: *id004
+        expires_at: *id002
+        row_version:
+          type: integer
+          x-computation-rule: CR-036
+      required:
+      - id
+      - state
+      - export_kind
+      - query_sha256
+      - expires_at
+      - row_version
+    ExportJobList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportJob'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          x-computation-rule: CR-037
+      required:
+      - items
+      - next_cursor
+    Readiness:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - not_ready
+        database:
+          type: boolean
+        signer_heartbeat:
+          type: boolean
+        worker_heartbeat:
+          type: boolean
+        signing_certificate_loaded:
+          type: boolean
+        queued_job_oldest_seconds:
+          type: integer
+      required:
+      - status
+      - database
+      - signer_heartbeat
+      - worker_heartbeat
+      - signing_certificate_loaded
+      - queued_job_oldest_seconds
+    ReviewerLoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fragment_token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          x-computation-rule: CR-023
+        access_code:
+          type: string
+          minLength: 32
+          maxLength: 64
+          x-computation-rule: CR-024
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          x-computation-rule: CR-030
+      required:
+      - fragment_token
+      - access_code
+      - name
+    ReviewerSession:
+      type: object
+      additionalProperties: false
+      properties:
+        reviewer_slot_id: *id001
+        document_id: *id001
+        content_version_id: *id001
+        deadline_at: *id002
+        decision:
+          type:
+          - string
+          - 'null'
+          enum:
+          - ok
+          - null
+        signed_available:
+          type: boolean
+          x-computation-rule: CR-038
+      required:
+      - reviewer_slot_id
+      - document_id
+      - content_version_id
+      - deadline_at
+      - decision
+      - signed_available
+    ReviewerDecisionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        decision:
+          const: ok
+      required:
+      - decision
+    ReviewerDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        decision:
+          type:
+          - string
+          - 'null'
+          enum:
+          - ok
+          - null
+        decided_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        document_status:
+          type: string
+      required:
+      - decision
+      - decided_at
+      - document_status
+    PdfBinary:
+      type: string
+      format: binary
+    PolicyBinary:
+      type: string
+      format: binary
+    ExportBinary:
+      type: string
+      format: binary
+    SseStream:
+      type: string
+    GenericObject:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+      required:
+      - id
+    MetadataCorrectionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        transaction_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        amount_minor:
+          type:
+          - integer
+          - 'null'
+        currency:
+          type:
+          - string
+          - 'null'
+          pattern: ^[A-Z]{3}$
+        counterparty:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+        document_type:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        direction:
+          type:
+          - string
+          - 'null'
+          enum:
+          - received
+          - issued
+          - null
+        slip_number:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+      required:
+      - transaction_date
+      - amount_minor
+      - currency
+      - counterparty
+      - document_type
+      - direction
+      - slip_number
+    PolicyMetadata:
+      type: object
+      additionalProperties: false
+      properties:
+        policy_code:
+          type: string
+          pattern: ^[A-Z0-9_-]{3,32}$
+        version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+$
+        effective_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: string
+          format: date-time
+      required:
+      - policy_code
+      - version
+      - effective_at
+      - approved_at

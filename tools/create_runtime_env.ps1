@@ -1,0 +1,11 @@
+$ErrorActionPreference = "Stop"
+$envText = Get-Content -Raw -LiteralPath "docker\.env.example"
+$envText = $envText -replace "HOST_HTTP_PORT=80","HOST_HTTP_PORT=18080"
+$envText = $envText -replace "HOST_HTTPS_PORT=443","HOST_HTTPS_PORT=18443"
+$envText = $envText -replace "HOST_IMAGE_TAG=pdfapp-seed:3.2.0","HOST_IMAGE_TAG=pdfapp-complete:3.2.0"
+$envText = $envText -replace "PDFAPP_ENV=production","PDFAPP_ENV=development"
+$envText = $envText -replace "PDFAPP_SESSION_COOKIE_NAME=__Host-pdfapp_session","PDFAPP_SESSION_COOKIE_NAME=pdfapp_session_dev"
+$envText = $envText -replace "PDFAPP_SESSION_COOKIE_SECURE=true","PDFAPP_SESSION_COOKIE_SECURE=false"
+$envText += "`nHOST_WEB_PORT=18000`n"
+Set-Content -LiteralPath "docker\.env" -Encoding UTF8 -Value $envText
+Write-Output "created docker\.env for local execution"

@@ -1,0 +1,92 @@
+{
+  "package": "v3.1.0",
+  "contract_file_count": 17,
+  "finding_count": 40,
+  "files": [
+    {
+      "path": "contracts/acceptance_tests.yaml",
+      "sha256": "966b7d395e96a96b596af7a17a41136e57d5de10968ee9d993627a0c1f738630",
+      "bytes": 88133
+    },
+    {
+      "path": "contracts/artifact_catalog.yaml",
+      "sha256": "b0a20814ad52f3f4d128845368ed97f86a06c4182c5e342ede8caaa3b225a388",
+      "bytes": 700
+    },
+    {
+      "path": "contracts/authorization.yaml",
+      "sha256": "e360a77cfc4f786c25d14cd5a298ca18fdf83930246a220614a89cd33c978545",
+      "bytes": 13946
+    },
+    {
+      "path": "contracts/authorization_matrix.csv",
+      "sha256": "4161ae320a7c534f00b1a9ff90829e26c1deb75f4f4d4479242f3645ccc837ea",
+      "bytes": 5054
+    },
+    {
+      "path": "contracts/configuration.yaml",
+      "sha256": "37be83ba8e3a4ad9aff8db310493a235245747aa38f13088d3786c342e71e659",
+      "bytes": 2319
+    },
+    {
+      "path": "contracts/database/schema.sql",
+      "sha256": "cc235e441ade4862875b05f64b9d2fd668e8d2a22c4eacde440b8d5c171f3474",
+      "bytes": 30738
+    },
+    {
+      "path": "contracts/evidence_catalog.yaml",
+      "sha256": "de9c27bbdda4a5009538ebb54f8ae2fe97a9d99e3bc8fb3a7db520ea2f6e38ab",
+      "bytes": 769
+    },
+    {
+      "path": "contracts/findings_traceability.csv",
+      "sha256": "ae693ee5ffd94022e739110b89e0144f4667b3326d9fa2c64622dca9cd1e1c4c",
+      "bytes": 26859
+    },
+    {
+      "path": "contracts/openapi.yaml",
+      "sha256": "6476bf422cbc900c01455dd4a4017c3757b23abd0b81778f3f9a892c8c3b49c7",
+      "bytes": 130198
+    },
+    {
+      "path": "contracts/release_gates.yaml",
+      "sha256": "cb8e1f30f60d0d25b0a18e9efe19ff281c0a794827eaddf81e27d382fc52b274",
+      "bytes": 1726
+    },
+    {
+      "path": "contracts/repository_contract.yaml",
+      "sha256": "328b92dc8f64e3455df65b338bd8b0fcbced6297ec73263a6df26dba1455ecac",
+      "bytes": 622
+    },
+    {
+      "path": "contracts/repository_seed_map.yaml",
+      "sha256": "21c8a22241c15d019522018992887e24fd56e9a87717bfe5d119959a934ec515",
+      "bytes": 817
+    },
+    {
+      "path": "contracts/requirements.yaml",
+      "sha256": "bc71f94437bdc356724db4b32f23af67fadbe70f3a47f3fe97130b717040fb6b",
+      "bytes": 3404
+    },
+    {
+      "path": "contracts/security_headers.yaml",
+      "sha256": "4230e4ce4d63d97c96a83b16dc676b7c5b9297564e8548c2210b3fb44bd055e8",
+      "bytes": 733
+    },
+    {
+      "path": "contracts/signature_profiles.yaml",
+      "sha256": "e837bc4a1dbf3aed40a99a0d29252494ff0af5916d2d4a3c09a7b26742d00e77",
+      "bytes": 1583
+    },
+    {
+      "path": "contracts/state_machines.yaml",
+      "sha256": "0bba99b3fae9b2776600c386802cabc6e8ac9d3d332a1739e7a2ed849336dee5",
+      "bytes": 2361
+    },
+    {
+      "path": "contracts/storage.yaml",
+      "sha256": "2d5c231d7315f21cd3f627637076c377fbcbedd83e765bd88fd9ea939214644e",
+      "bytes": 1210
+    }
+  ]
+}

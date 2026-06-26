@@ -1,0 +1,11 @@
+﻿input_file,source_path,exists,bytes,sha256
+PDF確認・電子署名・電子取引保存システム_統合仕様書.docx,/mnt/data/PDF電子証明システム_AI自律実装仕様パック_v3.0.0/consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx,True,75014,4535f9d1334fad1e13b7075f3229cdb636898eaa67a5260aa938820939c21fef
+取引情報訂正削除帳票.docx,/mnt/data/PDF電子証明システム_AI自律実装仕様パック_v3.0.0/forms/取引情報訂正削除帳票.docx,True,40404,e59eba125631245416e8d75f104bb5e0376719add25562584c88595d5d50673a
+規程採用・初期設定チェックリスト.docx,/mnt/data/PDF電子証明システム_AI自律実装仕様パック_v3.0.0/policies/規程採用・初期設定チェックリスト.docx,True,40681,90f4ca6e346a6d3ed12bc6f6eb6ec3f555ab97fb0b76fc87cd1ea9322d41ea0f
+電子取引データ訂正削除防止事務処理規程.docx,/mnt/data/PDF電子証明システム_AI自律実装仕様パック_v3.0.0/policies/電子取引データ訂正削除防止事務処理規程.docx,True,41464,48189dd23c8035eee24201d1dc57deb0f3649c233009eea093d3af30b60e3aa1
+MASTER_BUILD_PROMPT.md,/mnt/data/PDF電子証明システム_AI自律実装仕様パック_v3.0.0/prompts/MASTER_BUILD_PROMPT.md,True,4532,49463a33c0519c11de5f657bc3469ab5f8edfa99a34d1f1aad917f1a9054b358
+PDF電子証明システム_v3.0.0_修正バックログ.csv,/mnt/data/PDF電子証明システム_v3.0.0_独立検査レビュー/PDF電子証明システム_v3.0.0_修正バックログ.csv,True,14342,501e36f8aef2530904ed5e5dc403b0eb52f9fa0d972b4efdfa9998b2add6c425
+PDF電子証明システム_v3.0.0_指摘事項一覧.csv,/mnt/data/PDF電子証明システム_v3.0.0_独立検査レビュー/PDF電子証明システム_v3.0.0_指摘事項一覧.csv,True,26409,76708308b77f478e01dc4fa43fec7b53093711d430c26eee3af02e3751733b18
+PDF電子証明システム_v3.0.0_検査結果.json,/mnt/data/PDF電子証明システム_v3.0.0_独立検査レビュー/PDF電子証明システム_v3.0.0_検査結果.json,True,42953,e44c87897f5d17f45dea7052791dabb9cd88cc2af23260ffa5b2faf2e1f3715c
+PDF電子証明システム_v3.0.0_独立検査レビュー.docx,/mnt/data/PDF電子証明システム_v3.0.0_独立検査レビュー/PDF電子証明システム_v3.0.0_独立検査レビュー.docx,True,59528,50480d99dc3da66b7378dc65c97e6c0a6eb2d4d4233794242945f425bd2facdb
+PDF電子証明システム_v3.0.0_独立検査レビュー.pdf,/mnt/data/PDF電子証明システム_v3.0.0_独立検査レビュー/PDF電子証明システム_v3.0.0_独立検査レビュー.pdf,True,740145,56d2234fdaed71fa9ee6181f3bfa6d4fabc18fab745736dc1dd9e83b3a26dcb2

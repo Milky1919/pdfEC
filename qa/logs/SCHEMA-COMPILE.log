@@ -1,0 +1,6 @@
+schema_compile=PASS
+sqlite_version=3.46.1
+table_count=33
+trigger_count=33
+index_count=1
+exit_code=0

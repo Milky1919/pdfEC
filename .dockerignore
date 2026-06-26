@@ -1,0 +1,16 @@
+runtime/
+reports/
+release/
+qa/
+provenance/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/.env
+**/*.p12
+**/*passphrase*
+**/*_key
+*.zip
+*.tar
+*.tar.gz

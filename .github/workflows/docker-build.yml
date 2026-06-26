@@ -1,0 +1,55 @@
+name: Docker Build
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: pdfapp-complete
+  IMAGE_TAG: "3.2.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Docker diagnostics
+        run: |
+          docker version
+          docker compose version
+          docker info --format '{{.OSType}}'
+
+      - name: Build image
+        run: |
+          docker build --pull=false -f docker/Dockerfile -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+          mkdir -p reports
+          docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" > reports/image-inspect.json
+          docker image ls --digests "${IMAGE_NAME}"
+
+      - name: Pytest
+        run: |
+          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${IMAGE_NAME}:${IMAGE_TAG}" python -m pytest -q --junitxml=reports/junit.xml
+
+      - name: Ruff
+        run: |
+          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${IMAGE_NAME}:${IMAGE_TAG}" python -m ruff check .
+
+      - name: Mypy
+        run: |
+          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${IMAGE_NAME}:${IMAGE_TAG}" python -m mypy src
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: reports/

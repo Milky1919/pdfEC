@@ -1,0 +1,26 @@
+# Local runtime and secrets
+docker/.env
+docker/runtime/
+*.p12
+*passphrase*
+*_key
+*.key
+*.crt
+
+# Generated evidence and release bundles
+reports/
+release/
+SPEC_MANIFEST.yaml
+SHA256SUMS
+
+# Python/tool caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.pyc
+
+# Local archives
+*.zip
+*.tar
+*.tar.gz

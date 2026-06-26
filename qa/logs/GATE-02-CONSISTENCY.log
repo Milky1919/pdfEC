@@ -1,0 +1,50 @@
+PASS operation_set: auth=48 openapi=48 missing=0 extra=0 iddiff=0
+PASS role_matrix: operations=48 differences=0
+PASS state_sets: machines=5 differences=0
+PASS state_transitions: machines=5 differences=0
+PASS config_env: expected=20 actual=20 missing=0 unknown=0
+PASS secret_mounts: service_secret_bindings=13 differences=0
+PASS bootstrap_isolation: regular=[] bootstrap=['bootstrap']
+PASS bootstrap_variable: canonical_matches=2 legacy_matches=0
+PASS storage_mount: missing=[]
+PASS correction_upload: content_types=['application/pdf'] headers=['If-Match', 'X-Content-SHA256']
+PASS record_kind: required=True enum=['electronic_transaction', 'internal_document', 'other']
+PASS transaction_conditional: electronic_without_transaction=False internal_without_transaction=True
+PASS list_schemas: checked=8 invalid=[]
+PASS range_contract: checked=4 invalid=[]
+PASS sse_contract: last_event_id=True content_types=['text/event-stream']
+PASS policy_body: content_types=['multipart/form-data'] required=['docx_file', 'metadata', 'pdf_file']
+PASS transaction_fields: required=['transaction_date', 'amount_minor', 'currency', 'counterparty', 'document_type', 'direction']
+PASS limits: {"build": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "config": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "openapi_reviewer_max": 100, "document_request_limit": 115343360, "policy_request_limit": 115343360, "nginx_110m": true}
+PASS row_version_columns: tables=9 missing=[]
+PASS signature_columns: missing={}
+PASS self_signed_boundary: self-signed certificate is not AATL trusted by default; Acrobat trust depends on explicit local trust configuration
+PASS aatl_boundary: runtime_checks=5 statement=AATL readiness is configuration capability, not proof that a supplied certificate is trusted
+PASS search_fields: missing=[]
+PASS export_formats: kinds=['search_csv', 'search_json', 'search_pdf', 'change_history', 'integrity_report', 'evidence_zip'] missing=[] media_mapped=True
+PASS audit_key_rotation: missing_columns=0 missing_indexes=0 missing_triggers=0 missing_rule_tokens=0
+PASS audit_append_only: tables=3 missing=0
+PASS artifact_types: {"db_only": [], "catalog_only": [], "integrity_diff": []}
+PASS integrity_triggers: triggers=['trg_integrity_delete', 'trg_integrity_update']
+PASS policy_unique: primary_key=['policy_code'] db_test=True
+PASS legal_hold_triggers: triggers=['trg_legal_hold_delete', 'trg_legal_hold_release_requires_place', 'trg_legal_hold_update']
+PASS purge_quorum: quorum_expression_present=True
+PASS change_exclusion: CREATE UNIQUE INDEX uq_change_request_active_document
+ ON change_requests(document_id)
+ WHERE state IN ('submitted','under_review','approved','executing')
+PASS pointer_integrity: passed=2/2
+PASS lineage: controls_present=4/4
+PASS cookie_profiles: {"production": {"PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_required": true}, "development": {"PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev", "PDFAPP_SESSION_COOKIE_SECURE": false, "tls_required": false}}
+PASS docker_context: missing_copy_sources=[] digest_pinned=True python_exact=True nginx_exact=True
+PASS compose_storage: missing_data=[] not_read_only=[]
+PASS signer_secrets: missing=[]
+PASS seed_map: steps=7 invalid=0 exact_order=True
+PASS gate_commands: gates=11 invalid=0
+PASS gate_evidence: gates=11 unique=True invalid=0 catalog_diff=0
+PASS single_canonical: version=3.2.0 docs=['consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx'] canonical=consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx machine_missing=0 machine_extra=0
+PASS requirement_references: requirements=21 tests=159 missing_refs=0 unknown_requirement_ids=0
+PASS acceptance_specificity: tests=159 unique=159 invalid=0 duplicate_fields=[] assertion_id_missing=0
+PASS openapi_closed_schemas: object_schemas=54 open=0
+PASS computation_rules: rules=40 db_bindings=132 candidate_fields=111 unbound=0 dynamic=40/40 problems=0
+SUMMARY 46/46 passed
+exit_code=0

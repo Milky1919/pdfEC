@@ -1,0 +1,1079 @@
+version: 3.2.0
+profile: PDFAPP-COMPUTATION-CONTRACT-1
+authority: This file is normative for every stored or returned value derived by application code. A field binding without a rule is a release-blocking specification defect.
+canonical_primitives:
+  sha256_raw:
+    formula: lowerhex(SHA256(B))
+    B: exact byte sequence from offset 0 through EOF
+    stream_chunk_bytes: 1048576
+    comparison: hmac.compare_digest(expected_ascii, actual_ascii)
+    hex: exactly 64 lowercase ASCII
+  canonical_json_pdfapp_cj_1:
+    allowed_values: null, boolean, Unicode string, signed 64-bit integer, array, object with unique Unicode string keys; binary and floating point are forbidden
+    string_normalization: Unicode NFC for every key and string value; reject lone surrogate code points
+    object_order: sort normalized keys by unsigned lexicographic order of their UTF-8 byte sequences
+    serialization: RFC 8259 JSON, UTF-8 without BOM, ensure_ascii=false, separators comma and colon only, no insignificant whitespace, JSON escapes only for quotation mark, reverse solidus
+      and U+0000..U+001F using lowercase \u00xx; solidus is not escaped
+    integers: base-10 minimal representation; zero is 0; no leading plus or zero; range -9223372036854775808..9223372036854775807
+    arrays: preserve input order unless a rule explicitly defines sorting
+    result: canonical UTF-8 bytes; hashing uses the bytes, storage uses exact UTF-8 text
+  timestamp_utc_6:
+    input: timezone-aware instant
+    output: UTC exactly YYYY-MM-DDTHH:MM:SS.ffffffZ using Gregorian calendar and six fractional digits
+    comparison: lexicographic is chronological only after validation to this grammar
+  length_frame_v1:
+    formula: for each byte string Xi emit uint32_be(len(Xi)) || Xi; reject length > 4294967295; concatenate in the rule-specified field order
+  null_encoding:
+    json: JSON null
+    framed_bytes: zero-length byte string only where the field rule explicitly permits null
+path_templates:
+  original_pdf: /data/blobs/original/{document_id}/{content_version_id}.pdf
+  signed_pdf: /data/blobs/signed/{document_id}/{content_version_id}.pdf
+  correction_pdf: /data/blobs/staging/{change_request_id}/{payload_id}.pdf
+  policy_docx: /data/policies/{policy_code}/{policy_id}.docx
+  policy_pdf: /data/policies/{policy_code}/{policy_id}.pdf
+  export_artifact: /data/exports/{export_job_id}/{artifact_id}.{extension}
+  quarantine: /data/quarantine/{artifact_id}.bin
+signature_validation_matrix:
+  valid: cryptographic signature PASS and certificate path/trust check PASS for selected trust_mode and timestamp/revocation requirements PASS or not-required
+  invalid: cryptographic signature FAIL, byte ranges invalid, digest mismatch, certificate invalid at signing time, or a required timestamp/revocation check FAIL
+  indeterminate: cryptographic signature PASS but an externally required trust/revocation/TSA service is unavailable or evidence is insufficient; never map this to valid
+rules:
+- id: CR-001
+  gap_id: GAP-COMP-001
+  title: Raw file SHA-256
+  bindings:
+  - artifact_registry.sha256
+  - content_versions.original_sha256
+  - content_versions.signed_sha256
+  - correction_payloads.sha256
+  - export_artifacts.sha256
+  - policy_documents.docx_sha256
+  - policy_documents.pdf_sha256
+  inputs:
+  - final persisted file bytes B
+  algorithm: After atomic rename, reopen the final path with O_RDONLY|O_NOFOLLOW where supported. Stream B from offset 0 to EOF in 1,048,576-byte chunks into SHA-256. Do not decode,
+    normalize, decompress or repair. Compute once while writing and once after reopen; both values must match before DB commit.
+  output: lowerhex(SHA256(B)), exactly 64 lowercase ASCII hex
+  verification: Recompute from the final path and compare ASCII digests with hmac.compare_digest.
+  failure: 'FILE_HASH_MISMATCH: rollback DB registration and move the file to quarantine.'
+  dynamic_test_id: AT-COMP-001
+- id: CR-002
+  gap_id: GAP-COMP-002
+  title: File size and PDF page count
+  bindings:
+  - artifact_registry.byte_size
+  - content_versions.original_size
+  - content_versions.page_count
+  - correction_payloads.byte_size
+  - correction_payloads.page_count
+  - export_artifacts.byte_size
+  inputs:
+  - final path
+  algorithm: byte_size=os.stat(final_path, follow_symlinks=False).st_size after rename. For PDF page_count, parse the same final bytes without repair; require %PDF- header, no encryption,
+    a traversable page tree, 1..PDFAPP_MAX_PDF_PAGES pages and no parser repair/warning classified as structural corruption.
+  output: Non-negative byte_size and PDF page_count in 1..configured limit.
+  verification: Restat and reparse before commit; stored values must equal observed values.
+  failure: INVALID_PDF or FILE_METRIC_MISMATCH; do not register.
+  dynamic_test_id: AT-COMP-002
+- id: CR-003
+  gap_id: GAP-COMP-003
+  title: Artifact path and atomic persistence
+  bindings:
+  - artifact_registry.path
+  - content_versions.original_path
+  - content_versions.signed_path
+  - correction_payloads.staging_path
+  - export_artifacts.path
+  - integrity_checks.path
+  - policy_documents.docx_path
+  - policy_documents.pdf_path
+  inputs:
+  - artifact type
+  - owner IDs
+  - approved extension
+  - PDFAPP_DATA_ROOT
+  algorithm: Every ID must match ^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$. Select only a path_templates entry; user filenames never enter paths. Resolve candidate and require commonpath(candidate,
+    configured root)==configured root. Reject any existing symlink ancestor. Write a same-directory .tmp-<UUIDv7> with O_CREAT|O_EXCL, fsync file, rename atomically without overwrite,
+    then fsync parent directory.
+  output: Normalized absolute path below /data with no dot segment, symlink traversal or collision.
+  verification: Reopen with no-follow semantics, verify inode is regular file, then execute CR-001/002.
+  failure: PATH_TRAVERSAL, PATH_COLLISION or ATOMIC_WRITE_FAILED; cleanup temporary file.
+  dynamic_test_id: AT-COMP-003
+- id: CR-004
+  gap_id: GAP-COMP-004
+  title: X-Content-SHA256 upload verification
+  bindings: []
+  inputs:
+  - HTTP header value
+  - exact request body bytes
+  algorithm: Trim optional HTTP whitespace only. Require regex ^[0-9a-f]{64}$; uppercase is rejected. Stream the body to a temporary file while computing CR-001. After EOF compare header
+    ASCII and calculated ASCII using hmac.compare_digest. Only on match continue CR-003 rename.
+  output: Accepted body or HTTP 422 problem code CONTENT_SHA256_MISMATCH.
+  verification: A one-byte body change with unchanged header must return mismatch and leave no final artifact or DB row.
+  failure: INVALID_CONTENT_SHA256_HEADER or CONTENT_SHA256_MISMATCH.
+  dynamic_test_id: AT-COMP-004
+- id: CR-005
+  gap_id: GAP-COMP-005
+  title: Canonical JSON PDFAPP-CJ-1
+  bindings:
+  - change_requests.proposed_metadata_json
+  - metadata_versions.metadata_json
+  - system_settings.value_json
+  inputs:
+  - validated application object, including metadata objects, change proposal metadata and system setting values
+  algorithm: Serialize exactly with canonical_primitives.canonical_json_pdfapp_cj_1. Application validation converts currency to uppercase ISO code and timestamps through timestamp_utc_6
+    before this serializer. The same serializer is mandatory for metadata_versions.metadata_json, change_requests.proposed_metadata_json and system_settings.value_json. Floats, duplicate
+    keys after NFC normalization and non-finite values are rejected. A persisted value is valid only if parse-with-duplicate-key-rejection followed by reserialization is byte-for-byte
+    identical.
+  output: Exact canonical UTF-8 JSON text.
+  verification: Parse stored text with a duplicate-key-rejecting parser, reserialize, and require byte-for-byte equality.
+  failure: NON_CANONICAL_JSON.
+  dynamic_test_id: AT-COMP-005
+- id: CR-006
+  gap_id: GAP-COMP-006
+  title: Metadata SHA-256
+  bindings:
+  - metadata_versions.metadata_sha256
+  inputs:
+  - metadata_versions.metadata_json canonical bytes
+  algorithm: lowerhex(SHA256(UTF8(metadata_json))) where metadata_json has passed CR-005.
+  output: 64 lowercase hex.
+  verification: Reserialize source fields with CR-005, recompute and constant-time compare.
+  failure: METADATA_HASH_MISMATCH.
+  dynamic_test_id: AT-COMP-006
+- id: CR-007
+  gap_id: GAP-COMP-007
+  title: Content metadata snapshot SHA-256
+  bindings:
+  - content_versions.metadata_snapshot_sha256
+  inputs:
+  - document_id
+  - metadata_version_id
+  - metadata_sha256
+  - record_kind
+  algorithm: Build object {profile:"PDFAPP-METADATA-SNAPSHOT-1",document_id,metadata_version_id,metadata_sha256,record_kind}; serialize CR-005 and SHA-256 raw canonical bytes. The referenced
+    metadata version must belong to the same document. Capture in the same transaction that inserts content_versions.
+  output: 64 lowercase hex.
+  verification: Resolve the recorded metadata version and recompute the exact object.
+  failure: METADATA_SNAPSHOT_MISMATCH.
+  dynamic_test_id: AT-COMP-007
+- id: CR-008
+  gap_id: GAP-COMP-008
+  title: Change before snapshot SHA-256
+  bindings:
+  - change_requests.before_snapshot_sha256
+  inputs:
+  - document row at request creation
+  algorithm: Build {profile:"PDFAPP-CHANGE-BEFORE-1",document_id,document_row_version,lifecycle_status,current_content_version_id,current_metadata_version_id,content_sha256_or_null,metadata_sha256_or_null};
+    CR-005 then SHA-256. Read the document and pointers in the same IMMEDIATE transaction that inserts the request.
+  output: 64 lowercase hex.
+  verification: Reconstruct from immutable before_* pointers and expected_document_row_version; compare.
+  failure: BEFORE_SNAPSHOT_MISMATCH or STALE_ROW_VERSION.
+  dynamic_test_id: AT-COMP-008
+- id: CR-009
+  gap_id: GAP-COMP-009
+  title: Change proposed snapshot SHA-256
+  bindings:
+  - change_requests.proposed_metadata_json
+  - change_requests.proposed_snapshot_sha256
+  inputs:
+  - request_type
+  - proposed metadata or correction payload
+  algorithm: For metadata_correction use {profile:"PDFAPP-CHANGE-PROPOSED-1",request_type,proposed_metadata_sha256}; for content_correction use {profile:"PDFAPP-CHANGE-PROPOSED-1",request_type,correction_payload_id,payload_sha256};
+    logical_delete/restore/physical_purge use {profile:"PDFAPP-CHANGE-PROPOSED-1",request_type}. CR-005 then SHA-256. Draft content_correction keeps NULL until the replacement PDF is
+    registered; submission is DB-rejected while NULL.
+  output: NULL only for draft content_correction before upload; otherwise 64 lowercase hex.
+  verification: Recompute from immutable proposal rows before submit/approve/execute.
+  failure: PROPOSED_SNAPSHOT_MISMATCH or PROPOSAL_INCOMPLETE.
+  dynamic_test_id: AT-COMP-009
+- id: CR-010
+  gap_id: GAP-COMP-010
+  title: Change result snapshot SHA-256
+  bindings:
+  - change_requests.result_snapshot_sha256
+  inputs:
+  - post-execution document state
+  algorithm: Build {profile:"PDFAPP-CHANGE-RESULT-1",document_id,lifecycle_status,current_content_version_id,current_metadata_version_id,result_content_sha256_or_null,result_metadata_sha256_or_null,completed_at};
+    CR-005 then SHA-256. Set only in the same transaction that records complete action and state=completed.
+  output: NULL before completed; exactly 64 lowercase hex at completed.
+  verification: Resolve immutable result pointers and recompute.
+  failure: RESULT_SNAPSHOT_MISMATCH.
+  dynamic_test_id: AT-COMP-010
+- id: CR-011
+  gap_id: GAP-COMP-011
+  title: Export query snapshot canonicalization
+  bindings:
+  - export_jobs.query_snapshot_json
+  inputs:
+  - validated search/export request
+  algorithm: 'Expand every supported filter to a fixed object: {profile:"PDFAPP-QUERY-SNAPSHOT-1",transaction_date_from:null|string,transaction_date_to:null|string,amount_min:null|int,amount_max:null|int,counterparty:null|CR-029
+    string,states:sorted unique array,record_kind:null|string,include_superseded:false|true,include_logically_deleted:false|true,export_kind,sort}. Exclude cursor, page size and CSRF/session
+    data. Serialize CR-005.'
+  output: Exact canonical JSON text.
+  verification: Reparse/reserialize and compare bytes.
+  failure: NON_CANONICAL_QUERY_SNAPSHOT.
+  dynamic_test_id: AT-COMP-011
+- id: CR-012
+  gap_id: GAP-COMP-012
+  title: Export query SHA-256
+  bindings:
+  - export_jobs.query_sha256
+  inputs:
+  - query_snapshot_json canonical bytes
+  algorithm: lowerhex(SHA256(UTF8(query_snapshot_json))) after CR-011.
+  output: 64 lowercase hex.
+  verification: Recompute and constant-time compare before executing or downloading export.
+  failure: QUERY_HASH_MISMATCH.
+  dynamic_test_id: AT-COMP-012
+- id: CR-013
+  gap_id: GAP-COMP-013
+  title: Audit payload canonicalization and digest
+  bindings:
+  - audit_events.payload_json
+  - audit_events.payload_sha256
+  inputs:
+  - event type
+  - event-specific public fields
+  algorithm: Build envelope {profile:"PDFAPP-AUDIT-PAYLOAD-1",event_type,data:<object>}. The data schema is event-type specific and additional keys are rejected. Passwords, access codes,
+    raw tokens, cookies, CSRF values, HMAC keys, PKCS#12 bytes and passphrases are forbidden by key-name denylist and type validation. Serialize CR-005; payload_sha256=lowerhex(SHA256(canonical
+    bytes)). Store exact canonical text.
+  output: Canonical payload_json and 64 lowercase payload_sha256.
+  verification: Reparse/reserialize; recompute hash; forbidden-key scan must return empty.
+  failure: AUDIT_PAYLOAD_INVALID or AUDIT_PAYLOAD_HASH_MISMATCH.
+  dynamic_test_id: AT-COMP-013
+- id: CR-014
+  gap_id: GAP-COMP-014
+  title: Audit event HMAC
+  bindings:
+  - audit_events.event_hmac
+  - audit_events.previous_hmac
+  inputs:
+  - event row fields
+  - 32-byte key selected by segment.key_id
+  algorithm: 'Let F=length_frame_v1 over fields in this exact order: UTF8("PDFAPP-AUDIT-EVENT-HMAC-v1"), UTF8(segment_id), uint64_be(event_sequence), UTF8(id), UTF8(event_type), UTF8(actor_type),
+    UTF8(actor_id or ""), UTF8(document_id or ""), UTF8(content_version_id or ""), ASCII(timestamp_utc_6(occurred_at)), raw32(payload_sha256), raw32(previous_hmac). event_hmac=lowerhex(HMAC-SHA256(key,F)).
+    Decode the two hex fields to raw 32 bytes before framing.'
+  output: 64 lowercase hex.
+  verification: Load the exact key_id from the segment; recompute all fields from the row; compare with hmac.compare_digest.
+  failure: AUDIT_HMAC_MISMATCH.
+  dynamic_test_id: AT-COMP-014
+- id: CR-015
+  gap_id: GAP-COMP-015
+  title: Audit total order and append serialization
+  bindings:
+  - audit_events.event_sequence
+  - audit_segments.event_count
+  - audit_segments.first_event_id
+  - audit_segments.last_event_id
+  inputs:
+  - segment row
+  - new audit event
+  algorithm: Execute BEGIN IMMEDIATE. Select one open segment; event_sequence=event_count+1, starting at 1. Require no existing row with that sequence. Insert event, then set first_event_id
+    when count was 0, last_event_id=new id, chain_head_hmac=new event_hmac, event_count=old+1. Commit. Verifier orders segments by segment_date ASC,segment_sequence ASC and events by
+    event_sequence ASC; require exact 1..event_count without gaps or duplicates.
+  output: Contiguous positive sequence and segment counters/pointers equal rows.
+  verification: Full scan checks count, min/max, every sequence and first/last ID.
+  failure: AUDIT_SEQUENCE_GAP, AUDIT_DUPLICATE_SEQUENCE or AUDIT_SEGMENT_POINTER_MISMATCH.
+  dynamic_test_id: AT-COMP-015
+- id: CR-016
+  gap_id: GAP-COMP-016
+  title: Audit genesis and cross-segment linkage
+  bindings:
+  - audit_events.previous_hmac
+  - audit_segments.previous_segment_hmac
+  inputs:
+  - ordered preceding segment
+  algorithm: The first segment in the database has previous_segment_hmac=64 ASCII zeroes. Every later segment has previous_segment_hmac=the immediately preceding sealed segment.chain_head_hmac,
+    regardless of key rotation. A segment cannot be created until predecessor is sealed. First event.previous_hmac=segment.previous_segment_hmac; later event.previous_hmac=prior event.event_hmac.
+    Empty segments are forbidden.
+  output: One continuous chain across all segments.
+  verification: Walk all segments and events in CR-015 order and compare every link.
+  failure: AUDIT_GENESIS_MISMATCH or AUDIT_CROSS_SEGMENT_BREAK.
+  dynamic_test_id: AT-COMP-016
+- id: CR-017
+  gap_id: GAP-COMP-017
+  title: Audit segment head and sealing
+  bindings:
+  - audit_segments.chain_head_hmac
+  - audit_segments.sealed_at
+  inputs:
+  - last event in segment
+  algorithm: For an open non-empty segment, chain_head_hmac always equals the event_hmac of last_event_id. Seal by setting sealed_at=timestamp_utc_6(now) in an IMMEDIATE transaction
+    after verifying all events. After sealed_at is non-NULL no segment field or event in that segment may change and no event may be appended.
+  output: Non-null chain head for non-empty segment; immutable sealed segment.
+  verification: Recompute CR-13..16 for all rows, compare head/event_count/pointers, then verify DB update/insert/delete triggers reject mutation.
+  failure: AUDIT_SEGMENT_HEAD_MISMATCH or AUDIT_SEGMENT_SEALED.
+  dynamic_test_id: AT-COMP-017
+- id: CR-018
+  gap_id: GAP-COMP-018
+  title: Audit key material and registry binding
+  bindings:
+  - audit_key_registry.algorithm
+  - audit_key_registry.key_bytes
+  - audit_key_registry.key_fingerprint_sha256
+  - audit_key_registry.key_id
+  inputs:
+  - keyring directory
+  - active key ID file
+  algorithm: Each key file is exactly 32 raw bytes named <key_id>.key; key_id regex ^audit-[0-9]{8}-[0-9]{3}$. No base64/hex decoding. active ID file is UTF-8 key_id plus optional single
+    LF. Registry algorithm="HMAC-SHA-256",key_bytes=32,fingerprint=lowerhex(SHA256(raw key)). Startup rejects missing, extra-active, wrong-size, unsafe permissions, symlink or fingerprint
+    mismatch. Files are mode 0440 root:10001 and directory 0550 root:10001.
+  output: Validated key registry/secret binding.
+  verification: Read with no-follow, stat owner/mode/size, recompute fingerprint and compare.
+  failure: AUDIT_KEY_INVALID or AUDIT_KEY_REGISTRY_MISMATCH.
+  dynamic_test_id: AT-COMP-018
+- id: CR-019
+  gap_id: GAP-COMP-019
+  title: Audit key rotation and historical verification
+  bindings:
+  - audit_key_registry.active_from
+  - audit_key_registry.retired_at
+  - audit_segments.key_id
+  inputs:
+  - current active key
+  - new raw key/key_id
+  algorithm: 'Under maintenance lock: validate and register new key; seal current segment; set old retired_at=rotation instant; set new active_from=same instant and retired_at=NULL;
+    atomically replace active-key-id file; create next segment linked by CR-016. Exactly one registry row has retired_at NULL. Retired key files remain readable for at least all referencing
+    segment retention periods and every legal hold. Full verification chooses key by each segment.key_id; absence or fingerprint mismatch is a hard failure, never skipped.'
+  output: Continuous chain verifiable across rotations with old and new keys.
+  verification: Construct segments on two keys, verify both; remove old key in a copy and require AUDIT_HISTORICAL_KEY_MISSING.
+  failure: AUDIT_KEY_ROTATION_FAILED or AUDIT_HISTORICAL_KEY_MISSING.
+  dynamic_test_id: AT-COMP-019
+- id: CR-020
+  gap_id: GAP-COMP-020
+  title: Integrity expected digest resolution
+  bindings:
+  - integrity_checks.expected_sha256
+  inputs:
+  - artifact_type
+  - owner_type
+  - owner_id
+  - path
+  algorithm: 'Resolve exactly one authoritative source: original_pdf=content_versions.original_sha256/original_path; signed_pdf=signed_sha256/signed_path; metadata_snapshot=content_versions.metadata_snapshot_sha256
+    and virtual path metadata:<content_version_id>; policy_docx/pdf=policy_documents hashes/paths; export*=export_artifacts; evidence_zip/backup_manifest=artifact_registry; audit_segment=audit_segments.chain_head_hmac
+    with virtual path audit:<segment_id>. Require owner and path equality. Copy expected value inside the same read transaction that creates integrity_checks.'
+  output: Authoritative 64 lowercase expected digest/HMAC and bound path.
+  verification: A join/query per artifact type returns exactly one row; zero or >1 is rejected.
+  failure: INTEGRITY_SOURCE_NOT_FOUND, AMBIGUOUS or OWNER_PATH_MISMATCH.
+  dynamic_test_id: AT-COMP-020
+- id: CR-021
+  gap_id: GAP-COMP-021
+  title: Integrity actual digest and outcome
+  bindings:
+  - integrity_checks.actual_sha256
+  - integrity_checks.outcome
+  inputs:
+  - bound artifact
+  - expected_sha256
+  algorithm: 'For file artifacts compute CR-001 over final bytes; metadata_snapshot recomputes CR-007; audit_segment performs CR-13..19 and returns chain_head_hmac only on success. If
+    source is absent: actual_sha256=NULL,outcome="missing". If read/parse/verifier error: actual_sha256=NULL,outcome="error". Otherwise compare lowercase ASCII with hmac.compare_digest:
+    equal=>match, unequal=>mismatch.'
+  output: outcome in match/mismatch/missing/error with actual present only for match/mismatch.
+  verification: DB CHECK enforces null/outcome combinations; one-byte mutations must return mismatch.
+  failure: INTEGRITY_CHECK_ERROR with details under CR-022.
+  dynamic_test_id: AT-COMP-021
+- id: CR-022
+  gap_id: GAP-COMP-022
+  title: Integrity detail JSON
+  bindings:
+  - integrity_checks.details_json
+  inputs:
+  - outcome
+  - observations
+  algorithm: 'CR-005 object {profile:"PDFAPP-INTEGRITY-DETAIL-1",verifier_version:"3.2.0",checked_at:<timestamp>,artifact_type,owner_type,owner_id,path,expected_sha256,actual_sha256:null|string,outcome,error_code:null|enum,observed_size:null|int}.
+    error_code is required only for missing/error; allowed: FILE_MISSING,READ_ERROR,PARSE_ERROR,AUDIT_CHAIN_ERROR,SOURCE_ERROR.'
+  output: Canonical JSON matching the outcome.
+  verification: JSON Schema-equivalent validation and CR-005 byte equality.
+  failure: INTEGRITY_DETAILS_INVALID.
+  dynamic_test_id: AT-COMP-022
+- id: CR-023
+  gap_id: GAP-COMP-023
+  title: Reviewer token generation and digest
+  bindings:
+  - reviewer_slots.token_digest
+  inputs:
+  - 32 CSPRNG bytes
+  - token pepper raw bytes
+  algorithm: 'Generate exactly 32 bytes with secrets.token_bytes(32). Public token=base64url without padding, exactly 43 ASCII chars matching ^[A-Za-z0-9_-]{43}$. URL places it only
+    after # as #token=<token>; servers and logs never receive fragment automatically. On login client POSTs token. digest=lowerhex(HMAC-SHA256(token_pepper, UTF8("PDFAPP-REVIEWER-TOKEN-v1\0")
+    || UTF8(token))). Store digest only; compare via indexed lookup and hmac.compare_digest after retrieval.'
+  output: 43-char public token once and 64-char stored digest.
+  verification: Wrong pepper/token produces different digest; raw token absent from DB/logs.
+  failure: INVALID_REVIEWER_TOKEN.
+  dynamic_test_id: AT-COMP-023
+- id: CR-024
+  gap_id: GAP-COMP-024
+  title: Reviewer access code generation and verification
+  bindings:
+  - reviewer_slots.access_code_hash
+  inputs:
+  - 20 CSPRNG bytes
+  algorithm: Generate 20 random bytes; base32 uppercase without padding yields 32 chars; display as eight groups of four separated by hyphens. Verification removes ASCII hyphens/spaces,
+    uppercases ASCII, and requires 32 chars A-Z2-7. Hash normalized ASCII with Argon2id v=19,m=65536 KiB,t=3,p=1,salt=16 random bytes,hash=32 bytes and store complete PHC string. Rehash
+    on parameter change; credential reset increments credential_version and invalidates sessions.
+  output: Human display code and Argon2id PHC hash.
+  verification: Argon2 verify; wrong code rejected; no reversible code stored.
+  failure: INVALID_ACCESS_CODE or ACCESS_CODE_LOCKED.
+  dynamic_test_id: AT-COMP-024
+- id: CR-025
+  gap_id: GAP-COMP-025
+  title: Session and CSRF token digests
+  bindings:
+  - sessions.csrf_digest
+  - sessions.session_digest
+  inputs:
+  - 32-byte session token
+  - 32-byte CSRF token
+  - 32-byte session key
+  algorithm: Generate independent 32-byte tokens, base64url-no-padding for cookies/form use. session_digest=lowerhex(HMAC-SHA256(K,ASCII("PDFAPP-SESSION-v1\0")||UTF8(token))); csrf_digest
+    uses ASCII("PDFAPP-CSRF-v1\0"). Store digests only. Verify with hmac.compare_digest; CSRF requires submitted token digest equals session row and Origin is allowed.
+  output: Two independent 43-char public tokens and domain-separated 64-char digests.
+  verification: Same token under the two domains differs; wrong key/token fails.
+  failure: SESSION_INVALID or CSRF_INVALID.
+  dynamic_test_id: AT-COMP-025
+- id: CR-026
+  gap_id: GAP-COMP-026
+  title: Session-key rotation
+  bindings:
+  - sessions.revoked_at
+  inputs:
+  - new 32-byte session HMAC key
+  algorithm: Only supported mode is revoke_all. Under maintenance mode, atomically replace the key file, then in one transaction set revoked_at=rotation timestamp for every non-revoked
+    session. No key version is stored and no prior session remains valid. Restart web process after replacement.
+  output: All existing sessions revoked at rotation.
+  verification: Old token digest with new key must not match; DB query finds zero active pre-rotation sessions.
+  failure: SESSION_KEY_ROTATION_INCOMPLETE.
+  dynamic_test_id: AT-COMP-026
+- id: CR-027
+  gap_id: GAP-COMP-027
+  title: Internal password hashing and history
+  bindings:
+  - internal_users.password_hash
+  - password_history.password_hash
+  inputs:
+  - UTF-8 password
+  algorithm: Validate 12..128 Unicode scalar values, NFC normalize, encode UTF-8. Hash with Argon2id v=19,m=131072 KiB,t=3,p=1,salt=16 random bytes,hash=32 bytes; store complete PHC
+    string. No global pepper. Before update verify candidate against current and last 12 password_history PHC strings; reject any match. Insert previous current hash into history and
+    rehash successful login when parameters are weaker.
+  output: Argon2id PHC strings; no plaintext/reversible password.
+  verification: Argon2 verify current; reuse of any retained history hash is rejected.
+  failure: PASSWORD_INVALID or PASSWORD_REUSE.
+  dynamic_test_id: AT-COMP-027
+- id: CR-028
+  gap_id: GAP-COMP-028
+  title: User-Agent SHA-256
+  bindings:
+  - review_decisions.user_agent_sha256
+  inputs:
+  - HTTP User-Agent decoded string
+  algorithm: Framework decodes header bytes as ISO-8859-1. Re-encode that string as ISO-8859-1 to recover exact bytes. Hash at most the first 4096 bytes; if longer set audit payload
+    user_agent_truncated=true. Digest=CR-001 over selected bytes.
+  output: 64 lowercase hex.
+  verification: Known byte fixture and >4096-byte fixture reproduce digest and truncation flag.
+  failure: USER_AGENT_HASH_ERROR.
+  dynamic_test_id: AT-COMP-028
+- id: CR-029
+  gap_id: GAP-COMP-029
+  title: Counterparty normalization
+  bindings:
+  - metadata_versions.counterparty_normalized
+  inputs:
+  - counterparty or null
+  algorithm: If null return null. Apply Unicode NFKC, Unicode default casefold, map every Unicode whitespace run to one ASCII space, trim, remove U+200B/U+FEFF, then NFC. Preserve punctuation.
+    Empty result is invalid for electronic_transaction and null for other record kinds. Search normalizes query identically and performs exact/substring comparison as declared by endpoint.
+  output: Normalized Unicode string or null.
+  verification: Function is idempotent and equivalent width/case/space forms match.
+  failure: COUNTERPARTY_INVALID.
+  dynamic_test_id: AT-COMP-029
+- id: CR-030
+  gap_id: GAP-COMP-030
+  title: Reviewer bound-name normalization
+  bindings:
+  - reviewer_slots.bound_name_normalized
+  inputs:
+  - entered name
+  algorithm: Apply Unicode NFKC, map Unicode whitespace runs to one ASCII space, trim, remove U+200B/U+FEFF, then Unicode casefold and NFC. Require 1..100 Unicode scalar values. Store
+    only normalized value in bound_name_normalized; display/raw name may be held transiently but is not authoritative. First successful login sets it atomically; later login must compare
+    exactly.
+  output: Non-empty normalized name.
+  verification: Equivalent width/space/case fixtures match; a distinct normalized name is rejected.
+  failure: REVIEWER_NAME_MISMATCH.
+  dynamic_test_id: AT-COMP-030
+- id: CR-031
+  gap_id: GAP-COMP-031
+  title: Certificate metadata extraction
+  bindings:
+  - signatures.certificate_fingerprint_sha256
+  - signatures.issuer_dn
+  - signatures.serial_hex
+  - signatures.subject_dn
+  inputs:
+  - exact DER end-entity certificate embedded in CMS
+  algorithm: Fingerprint=lowerhex(SHA256(DER certificate)). subject_dn/issuer_dn are RFC4514 strings produced from the parsed X.509 Name with RFC4514 escaping; preserve RDN order from
+    DER and join multi-valued RDN attributes with +. serial_hex is uppercase base-16 of non-negative serial without 0x and without leading zero octets, except zero is "00".
+  output: Deterministic DN strings, uppercase serial, lowercase fingerprint.
+  verification: Reparse the embedded cert and reproduce all values.
+  failure: CERTIFICATE_METADATA_MISMATCH.
+  dynamic_test_id: AT-COMP-031
+- id: CR-032
+  gap_id: GAP-COMP-032
+  title: Signature validation result
+  bindings:
+  - signatures.ltv_enabled
+  - signatures.tsa_used
+  - signatures.validation_result
+  inputs:
+  - signed PDF
+  - selected signature profile
+  - trust store
+  - validation time
+  algorithm: Run pyHanko validation over the final signed PDF. tsa_used=1 only if a cryptographically valid RFC3161 timestamp token covers the signature. ltv_enabled=1 only for B-LT/B-LTA
+    when embedded revocation and validation material validates. validation_result follows signature_validation_matrix exactly. SELF_SIGNED mode may be cryptographically valid without
+    AATL trust but UI must retain NOT AATL-TRUSTED badge; EXTERNAL mode is valid only if its chain reaches configured AATL trust anchor and required revocation/TSA checks pass.
+  output: valid/invalid/indeterminate and booleans 0/1.
+  verification: Independent validation immediately after signing and on download/integrity request; never promote indeterminate.
+  failure: SIGNATURE_VALIDATION_FAILED.
+  dynamic_test_id: AT-COMP-032
+- id: CR-033
+  gap_id: GAP-COMP-033
+  title: Generated artifact registration
+  bindings:
+  - artifact_registry.sha256
+  - export_artifacts.sha256
+  inputs:
+  - generated bytes
+  - owner/type/path
+  algorithm: Generate in same-directory temp, fsync and atomically rename under CR-003; derive CR-001/002; then in one DB transaction insert export_artifacts when applicable and artifact_registry
+    with identical path/hash/size. UNIQUE path collision is fatal and existing bytes are never overwritten. After commit reopen and run CR-021.
+  output: One immutable registry row bound to final bytes.
+  verification: Registry and specialized artifact row values are equal and immediate integrity outcome is match.
+  failure: ARTIFACT_REGISTRATION_FAILED.
+  dynamic_test_id: AT-COMP-033
+- id: CR-034
+  gap_id: GAP-COMP-034
+  title: Deterministic evidence ZIP and manifest
+  bindings:
+  - artifact_registry.sha256
+  inputs:
+  - ordered artifact set
+  algorithm: Archive path names are NFC UTF-8 forward-slash relative names, no absolute/dot segments. Sort by UTF-8 bytes. Include manifest.json first logically but write all entries
+    in sorted name order; manifest contains profile, sorted entries with path,sha256,bytes and excludes the outer ZIP hash. Use ZIP_STORED, DOS timestamp 1980-01-01 00:00:00, Unix create_system=3,
+    regular mode 0644, no extra/comment. JSON uses CR-005. Build twice from identical inputs and require byte equality before registration.
+  output: Byte-reproducible ZIP and internal canonical manifest.
+  verification: Two independent builds SHA-256 equal; extract and CR-001-verify every entry.
+  failure: NONDETERMINISTIC_ARCHIVE or ARCHIVE_ENTRY_MISMATCH.
+  dynamic_test_id: AT-COMP-034
+- id: CR-035
+  gap_id: GAP-COMP-035
+  title: Identifiers and UTC timestamps
+  bindings:
+  - active_policies.activated_at
+  - artifact_registry.registered_at
+  - audit_events.occurred_at
+  - audit_segments.created_at
+  - bootstrap_state.completed_at
+  - change_request_actions.action_at
+  - change_requests.completed_at
+  - change_requests.created_at
+  - change_requests.updated_at
+  - content_versions.created_at
+  - content_versions.signed_at
+  - correction_payloads.uploaded_at
+  - documents.created_at
+  - documents.deadline_at
+  - documents.updated_at
+  - export_artifacts.created_at
+  - export_jobs.created_at
+  - export_jobs.expires_at
+  - export_jobs.heartbeat_at
+  - export_jobs.lease_expires_at
+  - export_jobs.updated_at
+  - integrity_checks.checked_at
+  - internal_users.created_at
+  - legal_hold_events.event_at
+  - metadata_versions.created_at
+  - password_history.created_at
+  - policy_activation_events.event_at
+  - policy_documents.approved_at
+  - policy_documents.created_at
+  - policy_documents.effective_at
+  - review_decisions.decided_at
+  - reviewer_slots.last_login_at
+  - reviewer_slots.last_viewed_at
+  - reviewer_slots.name_bound_at
+  - reviewer_slots.ok_at
+  - reviewer_slots.revoked_at
+  - sessions.absolute_expires_at
+  - sessions.created_at
+  - sessions.expires_at
+  - signatures.created_at
+  - signing_jobs.created_at
+  - signing_jobs.updated_at
+  - system_settings.updated_at
+  inputs:
+  - secure random source
+  - UTC clock
+  - validated external timestamp or duration configuration
+  algorithm: Persistent IDs use UUIDv7 lowercase canonical 8-4-4-4-12 form. Within one process/millisecond increment the 74-bit random tail to preserve strict ordering; on overflow wait
+    next millisecond. Every database column matched by *_at, deadline_at, expires_at, absolute_expires_at, lease_expires_at or heartbeat_at is encoded with timestamp_utc_6 as YYYY-MM-DDTHH:MM:SS.ffffffZ.
+    External timestamps must include an offset, are converted to UTC and rounded only by exact microsecond preservation; naive/local timestamps are rejected. System expiry/deadline values
+    are computed as now_utc plus the contract duration before serialization. Database comparisons use canonical UTC strings; Asia/Tokyo is display-only.
+  output: UUIDv7 IDs and UTC microsecond timestamps.
+  verification: For every bound timestamp field, parse, convert back through timestamp_utc_6 and require byte equality; verify UUID regex/version/variant and monotonic fixture. Reject
+    non-Z or non-six-digit values.
+  failure: INVALID_IDENTIFIER or INVALID_TIMESTAMP.
+  dynamic_test_id: AT-COMP-035
+- id: CR-036
+  gap_id: GAP-COMP-036
+  title: Version and optimistic row version
+  bindings:
+  - change_requests.row_version
+  - content_versions.row_version
+  - content_versions.version_no
+  - documents.row_version
+  - export_jobs.row_version
+  - internal_users.row_version
+  - metadata_versions.row_version
+  - metadata_versions.version_no
+  - reviewer_slots.row_version
+  - signing_jobs.row_version
+  - system_settings.row_version
+  inputs:
+  - current rows
+  algorithm: Insert row_version=1. Every UPDATE supplies expected old version and uses WHERE id=? AND row_version=?; SET row_version=row_version+1 exactly once. Zero affected rows is
+    conflict. Immutable rows never update. version_no is allocated inside BEGIN IMMEDIATE as COALESCE(MAX(version_no),0)+1 scoped to document and protected by UNIQUE(document_id,version_no).
+    No caller may supply a different row_version/version_no.
+  output: Contiguous version_no per document and exact +1 row_version.
+  verification: DB triggers reject skipped/same versions; concurrent stale update affects zero rows.
+  failure: ROW_VERSION_CONFLICT or VERSION_ALLOCATION_CONFLICT.
+  dynamic_test_id: AT-COMP-036
+- id: CR-037
+  gap_id: GAP-COMP-037
+  title: Authenticated pagination cursor
+  bindings: []
+  inputs:
+  - last sort tuple
+  - normalized filters
+  - sort ID
+  - expiry
+  - session key
+  algorithm: Payload={profile:"PDFAPP-CURSOR-1",sort,filters_sha256,last_values,expires_at}; CR-005 bytes. token=base64url(payload bytes without padding)+"."+base64url(HMAC-SHA256(session_key,ASCII("PDFAPP-CURSOR-v1\0")||payload
+    bytes)). On use decode strictly, verify HMAC before JSON parse, require profile/sort/filter hash match and now<=expires_at. Every sort has document_id ASC final tie-breaker; cursor
+    itself is excluded from CR-011.
+  output: Authenticated opaque cursor.
+  verification: Bit change, filter/sort mismatch and expiry are rejected; equal-key fixture pages without duplicate/skip.
+  failure: INVALID_CURSOR or CURSOR_EXPIRED.
+  dynamic_test_id: AT-COMP-037
+- id: CR-038
+  gap_id: GAP-COMP-038
+  title: Derived API values
+  bindings:
+  - documents.reviewer_count
+  inputs:
+  - authoritative DB rows
+  - current time
+  algorithm: has_changes=EXISTS(change_requests for document). legal_hold_active=true iff the latest event by event_at,id for any hold_id is place. approval_quorum=2 for physical_purge
+    else 1. documents.reviewer_count is server-computed as COUNT(reviewer_slots) for the document current_content_version_id after slot creation and must be 1..100; clients cannot supply
+    or alter it. policy_active=true iff active_policies points to the policy. signed_available=true iff content status=signed, signed_path/hash non-null, artifact integrity last outcome=match
+    and requester is allowed by deadline rule. readiness="ready" iff DB reachable, data root writable, active audit key validates CR-018, signing material loads, signer heartbeat age<=60
+    seconds and worker heartbeat age<=60 seconds; otherwise "not_ready" with reason codes.
+  output: Deterministic booleans/quorum/readiness and exact reviewer_count.
+  verification: Fixture queries produce exact expected values, COUNT(reviewer_slots) equals stored reviewer_count, and any missing dependency forces not_ready.
+  failure: DERIVED_VALUE_ERROR.
+  dynamic_test_id: AT-COMP-038
+- id: CR-039
+  gap_id: GAP-COMP-039
+  title: Job lease acquisition and recovery
+  bindings:
+  - export_jobs.heartbeat_at
+  - export_jobs.lease_expires_at
+  - export_jobs.lease_owner
+  - export_jobs.row_version
+  - export_jobs.state
+  - signing_jobs.attempts
+  - signing_jobs.heartbeat_at
+  - signing_jobs.lease_expires_at
+  - signing_jobs.lease_owner
+  - signing_jobs.row_version
+  - signing_jobs.state
+  inputs:
+  - worker_id
+  - now
+  - lease_seconds=60
+  algorithm: 'In BEGIN IMMEDIATE select one queued job or running job with lease_expires_at<now ordered created_at,id. Claim with conditional UPDATE matching id,row_version and eligibility:
+    state=running, attempts=attempts+1, lease_owner=worker_id, lease_expires_at=now+60s, heartbeat_at=now,row_version+1. Heartbeat every <=20s only where owner and running match, extending
+    60s. Completion/failure requires owner. attempts beyond configured max becomes failed. A stale owner update affects zero rows.'
+  output: At most one live owner per job and recoverable expired lease.
+  verification: 'Two workers race: one rowcount=1, the other 0; stale owner cannot heartbeat/complete.'
+  failure: JOB_LEASE_CONFLICT.
+  dynamic_test_id: AT-COMP-039
+- id: CR-040
+  gap_id: GAP-COMP-040
+  title: Remove orphan metadata HMAC secret
+  bindings: []
+  inputs:
+  - configuration and runtime files
+  algorithm: Remove PDFAPP_METADATA_HMAC_KEY_FILE and every mount/generation/reference from normative configuration, Docker, scripts and implementation prompts. Metadata integrity is
+    unkeyed SHA-256 under CR-006/007; authenticity/tamper evidence is the audit HMAC chain under CR-013..019. Do not create a second undocumented metadata key.
+  output: Zero operational references to the orphan setting.
+  verification: Static scan of normative runtime/spec files returns an empty list; provenance and this removal rule may retain the historical name.
+  failure: ORPHAN_SECRET_REFERENCE.
+  dynamic_test_id: AT-COMP-040
+database_field_bindings:
+  content_versions.original_sha256:
+  - CR-001
+  content_versions.signed_sha256:
+  - CR-001
+  correction_payloads.sha256:
+  - CR-001
+  policy_documents.docx_sha256:
+  - CR-001
+  policy_documents.pdf_sha256:
+  - CR-001
+  export_artifacts.sha256:
+  - CR-001
+  - CR-033
+  artifact_registry.sha256:
+  - CR-001
+  - CR-033
+  - CR-034
+  content_versions.original_size:
+  - CR-002
+  content_versions.page_count:
+  - CR-002
+  correction_payloads.byte_size:
+  - CR-002
+  correction_payloads.page_count:
+  - CR-002
+  export_artifacts.byte_size:
+  - CR-002
+  artifact_registry.byte_size:
+  - CR-002
+  content_versions.original_path:
+  - CR-003
+  content_versions.signed_path:
+  - CR-003
+  correction_payloads.staging_path:
+  - CR-003
+  policy_documents.docx_path:
+  - CR-003
+  policy_documents.pdf_path:
+  - CR-003
+  integrity_checks.path:
+  - CR-003
+  export_artifacts.path:
+  - CR-003
+  artifact_registry.path:
+  - CR-003
+  metadata_versions.metadata_json:
+  - CR-005
+  metadata_versions.metadata_sha256:
+  - CR-006
+  content_versions.metadata_snapshot_sha256:
+  - CR-007
+  change_requests.before_snapshot_sha256:
+  - CR-008
+  change_requests.proposed_snapshot_sha256:
+  - CR-009
+  change_requests.result_snapshot_sha256:
+  - CR-010
+  export_jobs.query_snapshot_json:
+  - CR-011
+  export_jobs.query_sha256:
+  - CR-012
+  audit_events.payload_json:
+  - CR-013
+  audit_events.payload_sha256:
+  - CR-013
+  audit_events.previous_hmac:
+  - CR-014
+  - CR-016
+  audit_events.event_hmac:
+  - CR-014
+  audit_events.event_sequence:
+  - CR-015
+  audit_segments.first_event_id:
+  - CR-015
+  audit_segments.last_event_id:
+  - CR-015
+  audit_segments.event_count:
+  - CR-015
+  audit_segments.previous_segment_hmac:
+  - CR-016
+  audit_segments.chain_head_hmac:
+  - CR-017
+  audit_segments.sealed_at:
+  - CR-017
+  audit_key_registry.key_id:
+  - CR-018
+  audit_key_registry.algorithm:
+  - CR-018
+  audit_key_registry.key_bytes:
+  - CR-018
+  audit_key_registry.key_fingerprint_sha256:
+  - CR-018
+  audit_key_registry.active_from:
+  - CR-019
+  audit_key_registry.retired_at:
+  - CR-019
+  audit_segments.key_id:
+  - CR-019
+  integrity_checks.expected_sha256:
+  - CR-020
+  integrity_checks.actual_sha256:
+  - CR-021
+  integrity_checks.outcome:
+  - CR-021
+  integrity_checks.details_json:
+  - CR-022
+  reviewer_slots.token_digest:
+  - CR-023
+  reviewer_slots.access_code_hash:
+  - CR-024
+  sessions.session_digest:
+  - CR-025
+  sessions.csrf_digest:
+  - CR-025
+  sessions.revoked_at:
+  - CR-026
+  internal_users.password_hash:
+  - CR-027
+  password_history.password_hash:
+  - CR-027
+  review_decisions.user_agent_sha256:
+  - CR-028
+  metadata_versions.counterparty_normalized:
+  - CR-029
+  reviewer_slots.bound_name_normalized:
+  - CR-030
+  signatures.subject_dn:
+  - CR-031
+  signatures.issuer_dn:
+  - CR-031
+  signatures.serial_hex:
+  - CR-031
+  signatures.certificate_fingerprint_sha256:
+  - CR-031
+  signatures.validation_result:
+  - CR-032
+  signatures.tsa_used:
+  - CR-032
+  signatures.ltv_enabled:
+  - CR-032
+  documents.row_version:
+  - CR-036
+  content_versions.version_no:
+  - CR-036
+  metadata_versions.version_no:
+  - CR-036
+  reviewer_slots.row_version:
+  - CR-036
+  signing_jobs.row_version:
+  - CR-036
+  - CR-039
+  change_requests.row_version:
+  - CR-036
+  export_jobs.row_version:
+  - CR-036
+  - CR-039
+  internal_users.row_version:
+  - CR-036
+  system_settings.row_version:
+  - CR-036
+  signing_jobs.state:
+  - CR-039
+  signing_jobs.attempts:
+  - CR-039
+  signing_jobs.lease_owner:
+  - CR-039
+  signing_jobs.lease_expires_at:
+  - CR-039
+  signing_jobs.heartbeat_at:
+  - CR-039
+  export_jobs.state:
+  - CR-039
+  active_policies.activated_at:
+  - CR-035
+  artifact_registry.registered_at:
+  - CR-035
+  audit_events.occurred_at:
+  - CR-035
+  audit_segments.created_at:
+  - CR-035
+  bootstrap_state.completed_at:
+  - CR-035
+  change_request_actions.action_at:
+  - CR-035
+  change_requests.proposed_metadata_json:
+  - CR-005
+  - CR-009
+  change_requests.created_at:
+  - CR-035
+  change_requests.updated_at:
+  - CR-035
+  change_requests.completed_at:
+  - CR-035
+  content_versions.created_at:
+  - CR-035
+  content_versions.signed_at:
+  - CR-035
+  content_versions.row_version:
+  - CR-036
+  correction_payloads.uploaded_at:
+  - CR-035
+  documents.deadline_at:
+  - CR-035
+  documents.reviewer_count:
+  - CR-038
+  documents.created_at:
+  - CR-035
+  documents.updated_at:
+  - CR-035
+  export_artifacts.created_at:
+  - CR-035
+  export_jobs.lease_owner:
+  - CR-039
+  export_jobs.lease_expires_at:
+  - CR-035
+  - CR-039
+  export_jobs.heartbeat_at:
+  - CR-035
+  - CR-039
+  export_jobs.expires_at:
+  - CR-035
+  export_jobs.created_at:
+  - CR-035
+  export_jobs.updated_at:
+  - CR-035
+  integrity_checks.checked_at:
+  - CR-035
+  internal_users.created_at:
+  - CR-035
+  legal_hold_events.event_at:
+  - CR-035
+  metadata_versions.created_at:
+  - CR-035
+  metadata_versions.row_version:
+  - CR-036
+  password_history.created_at:
+  - CR-035
+  policy_activation_events.event_at:
+  - CR-035
+  policy_documents.approved_at:
+  - CR-035
+  policy_documents.effective_at:
+  - CR-035
+  policy_documents.created_at:
+  - CR-035
+  review_decisions.decided_at:
+  - CR-035
+  reviewer_slots.name_bound_at:
+  - CR-035
+  reviewer_slots.ok_at:
+  - CR-035
+  reviewer_slots.last_login_at:
+  - CR-035
+  reviewer_slots.last_viewed_at:
+  - CR-035
+  reviewer_slots.revoked_at:
+  - CR-035
+  sessions.created_at:
+  - CR-035
+  sessions.expires_at:
+  - CR-035
+  sessions.absolute_expires_at:
+  - CR-035
+  signatures.created_at:
+  - CR-035
+  signing_jobs.created_at:
+  - CR-035
+  signing_jobs.updated_at:
+  - CR-035
+  system_settings.value_json:
+  - CR-005
+  system_settings.updated_at:
+  - CR-035
+openapi_field_bindings:
+  openapi.changeRequestReplacementPdfPut:
+  - CR-004
+  openapi.ExportJob.query_sha256:
+  - CR-012
+  openapi.AuditEvent.previous_hmac:
+  - CR-014
+  openapi.AuditEvent.event_hmac:
+  - CR-014
+  openapi.pagination.next_cursor:
+  - CR-037
+  openapi.pagination.cursor:
+  - CR-037
+  openapi.derived_fields:
+  - CR-038
+header_bindings:
+  X-Content-SHA256:
+  - CR-004
+gap_resolution:
+  GAP-COMP-001: CR-001
+  GAP-COMP-002: CR-002
+  GAP-COMP-003: CR-003
+  GAP-COMP-004: CR-004
+  GAP-COMP-005: CR-005
+  GAP-COMP-006: CR-006
+  GAP-COMP-007: CR-007
+  GAP-COMP-008: CR-008
+  GAP-COMP-009: CR-009
+  GAP-COMP-010: CR-010
+  GAP-COMP-011: CR-011
+  GAP-COMP-012: CR-012
+  GAP-COMP-013: CR-013
+  GAP-COMP-014: CR-014
+  GAP-COMP-015: CR-015
+  GAP-COMP-016: CR-016
+  GAP-COMP-017: CR-017
+  GAP-COMP-018: CR-018
+  GAP-COMP-019: CR-019
+  GAP-COMP-020: CR-020
+  GAP-COMP-021: CR-021
+  GAP-COMP-022: CR-022
+  GAP-COMP-023: CR-023
+  GAP-COMP-024: CR-024
+  GAP-COMP-025: CR-025
+  GAP-COMP-026: CR-026
+  GAP-COMP-027: CR-027
+  GAP-COMP-028: CR-028
+  GAP-COMP-029: CR-029
+  GAP-COMP-030: CR-030
+  GAP-COMP-031: CR-031
+  GAP-COMP-032: CR-032
+  GAP-COMP-033: CR-033
+  GAP-COMP-034: CR-034
+  GAP-COMP-035: CR-035
+  GAP-COMP-036: CR-036
+  GAP-COMP-037: CR-037
+  GAP-COMP-038: CR-038
+  GAP-COMP-039: CR-039
+  GAP-COMP-040: CR-040
+completeness_policy:
+  candidate_column_patterns:
+  - '*_sha256'
+  - '*_hmac'
+  - '*_digest'
+  - '*_hash'
+  - '*_path'
+  - '*_size'
+  - '*_count'
+  - '*_at'
+  - row_version
+  - version_no
+  - '*_normalized'
+  - '*_json'
+  - lease_*
+  - validation_result
+  - tsa_used
+  - ltv_enabled
+  rule_required: true
+  unbound_candidate_is_release_blocker: true
+  field_set_definition: All schema columns whose names match candidate_column_patterns are mandatory members of database_field_bindings; no implicit coverage is allowed.
+  binding_inverse_required: true
+  verification: qa/lib_checks.py check_computation_rules enumerates the live SQLite schema with fnmatch and requires candidate set minus binding set to be empty; it also requires each
+    rule.bindings to equal the inverse top-level mapping.

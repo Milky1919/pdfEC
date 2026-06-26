@@ -1,0 +1,70 @@
+{
+  "total": 7,
+  "passed": 7,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "BYPASS-01",
+      "control": "draft→approved直接更新",
+      "sql": "UPDATE change_requests SET state='approved',row_version=row_version+1,updated_at=? WHERE id='cr1'",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "invalid_change_request_transition",
+      "actual_error": "invalid_change_request_transition",
+      "passed": true
+    },
+    {
+      "id": "BYPASS-02",
+      "control": "承認actionなしのapproved更新",
+      "sql": "UPDATE change_requests SET state='approved',row_version=row_version+1,updated_at=? WHERE id='cr1'",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "approval_quorum_not_met",
+      "actual_error": "approval_quorum_not_met",
+      "passed": true
+    },
+    {
+      "id": "BYPASS-03",
+      "control": "申請者の自己承認action",
+      "sql": "INSERT INTO change_request_actions(id,change_request_id,actor_user_id,action_type,reason,action_at) VALUES('self','cr1','u_req','approve','valid reason',?)",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "self_approval_forbidden",
+      "actual_error": "self_approval_forbidden",
+      "passed": true
+    },
+    {
+      "id": "BYPASS-04",
+      "control": "physical_purgeを1名だけで承認",
+      "sql": "UPDATE change_requests SET state='approved',row_version=row_version+1,updated_at=? WHERE id='cr1'",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "approval_quorum_not_met",
+      "actual_error": "approval_quorum_not_met",
+      "passed": true
+    },
+    {
+      "id": "BYPASS-05",
+      "control": "同一文書の異種active申請",
+      "sql": "UPDATE change_requests SET state='submitted',row_version=row_version+1,updated_at=? WHERE id='cr2'",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "UNIQUE",
+      "actual_error": "UNIQUE constraint failed: change_requests.document_id",
+      "passed": true
+    },
+    {
+      "id": "BYPASS-06",
+      "control": "draft状態で承認actionを先入れ",
+      "sql": "INSERT INTO change_request_actions(id,change_request_id,actor_user_id,action_type,reason,action_at) VALUES('early','cr1','u_a1','approve','valid reason',?)",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "approval_action_invalid_state",
+      "actual_error": "approval_action_invalid_state",
+      "passed": true
+    },
+    {
+      "id": "BYPASS-07",
+      "control": "申請者を後から差替え",
+      "sql": "UPDATE change_requests SET requested_by='u_a1',row_version=row_version+1,updated_at=? WHERE id='cr1'",
+      "params": "[\"2026-06-25T00:00:00+09:00\"]",
+      "expected_error": "change_request_identity_immutable",
+      "actual_error": "change_request_identity_immutable",
+      "passed": true
+    }
+  ]
+}
