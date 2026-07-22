@@ -1,6 +1,6 @@
 version: 3.2.0
 python: '3.13'
-fastapi: 0.128.2
+fastapi: 0.138.1
 sqlalchemy: 2.0.50
 pyhanko: 0.35.1
 openssl_tested: 3.5.5
@@ -20,5 +20,5 @@ canonical_order:
 - contracts/openapi.yaml
 - contracts/acceptance_tests.yaml
 base_images:
-  python: python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419
+  python: python:3.13.14-slim-bookworm@sha256:9d7f287598e1a5a978c015ee176d8216435aaf335ed69ac3c38dd1bbb10e8d64
   nginx: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236

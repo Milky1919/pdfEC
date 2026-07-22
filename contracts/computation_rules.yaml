@@ -389,18 +389,20 @@ rules:
   dynamic_test_id: AT-COMP-022
 - id: CR-023
   gap_id: GAP-COMP-023
-  title: Reviewer token generation and digest
+  title: Reviewer and public-share token generation and domain-separated digests
   bindings:
+  - public_share_links.token_digest
   - reviewer_slots.token_digest
   inputs:
   - 32 CSPRNG bytes
   - token pepper raw bytes
   algorithm: 'Generate exactly 32 bytes with secrets.token_bytes(32). Public token=base64url without padding, exactly 43 ASCII chars matching ^[A-Za-z0-9_-]{43}$. URL places it only
-    after # as #token=<token>; servers and logs never receive fragment automatically. On login client POSTs token. digest=lowerhex(HMAC-SHA256(token_pepper, UTF8("PDFAPP-REVIEWER-TOKEN-v1\0")
-    || UTF8(token))). Store digest only; compare via indexed lookup and hmac.compare_digest after retrieval.'
+    after # as #token=<token>; servers and logs never receive fragment automatically. Reviewer digest=lowerhex(HMAC-SHA256(token_pepper, UTF8("PDFAPP-REVIEWER-TOKEN-v1\0")
+    || UTF8(token))). Public-share digest uses the distinct domain UTF8("PDFAPP-PUBLIC-SHARE-TOKEN-v1\0"); the browser sends that token only in Authorization: Bearer, never in an API
+    path or query. Store digest only; use indexed lookup and constant-time comparisons where applicable.'
   output: 43-char public token once and 64-char stored digest.
-  verification: Wrong pepper/token produces different digest; raw token absent from DB/logs.
-  failure: INVALID_REVIEWER_TOKEN.
+  verification: Reviewer and public-share digests for the same token/pepper differ; wrong pepper/token produces a different digest; raw token is absent from DB/logs.
+  failure: INVALID_REVIEWER_TOKEN or INVALID_SHARE_TOKEN.
   dynamic_test_id: AT-COMP-023
 - id: CR-024
   gap_id: GAP-COMP-024
@@ -423,13 +425,12 @@ rules:
   - sessions.csrf_digest
   - sessions.session_digest
   inputs:
-  - 32-byte session token
-  - 32-byte CSRF token
+  - 32 CSPRNG bytes for the session token
   - 32-byte session key
-  algorithm: Generate independent 32-byte tokens, base64url-no-padding for cookies/form use. session_digest=lowerhex(HMAC-SHA256(K,ASCII("PDFAPP-SESSION-v1\0")||UTF8(token))); csrf_digest
-    uses ASCII("PDFAPP-CSRF-v1\0"). Store digests only. Verify with hmac.compare_digest; CSRF requires submitted token digest equals session row and Origin is allowed.
-  output: Two independent 43-char public tokens and domain-separated 64-char digests.
-  verification: Same token under the two domains differs; wrong key/token fails.
+  - session context, exactly internal or reviewer
+  algorithm: Generate exactly 32 random session bytes and encode base64url without padding as the 43-character HttpOnly cookie token. Derive csrf_token=base64url_no_padding(HMAC-SHA256(K,ASCII("PDFAPP-CSRF-RECOVERY-v1\0")||ASCII(context)||0x00||UTF8(session_token))), yielding exactly 43 characters. Compute session_digest=lowerhex(HMAC-SHA256(K,ASCII("PDFAPP-SESSION-v1\0")||UTF8(session_token))) and csrf_digest=lowerhex(HMAC-SHA256(K,ASCII("PDFAPP-CSRF-v1\0")||UTF8(csrf_token))); store only both digests. Login returns csrf_token in X-CSRF-Token and authenticated session GET deterministically regenerates the same header with Cache-Control:no-store. Mutation verification uses hmac.compare_digest, binds internal context to internal_user and reviewer context to reviewer, accepts the matching stored digest for legacy sessions or the context-derived token, and also requires the allowed Origin.
+  output: One random 43-character session token, one deterministic context-bound 43-character CSRF token, and two domain-separated 64-character stored digests.
+  verification: Same session/key/context reproduces the CSRF token; internal and reviewer contexts differ; wrong key/token fails; session and CSRF digest domains differ.
   failure: SESSION_INVALID or CSRF_INVALID.
   dynamic_test_id: AT-COMP-025
 - id: CR-026
@@ -462,15 +463,15 @@ rules:
   dynamic_test_id: AT-COMP-027
 - id: CR-028
   gap_id: GAP-COMP-028
-  title: User-Agent SHA-256
+  title: Reviewer-decision and public-share access User-Agent SHA-256
   bindings:
   - review_decisions.user_agent_sha256
   inputs:
   - HTTP User-Agent decoded string
   algorithm: Framework decodes header bytes as ISO-8859-1. Re-encode that string as ISO-8859-1 to recover exact bytes. Hash at most the first 4096 bytes; if longer set audit payload
-    user_agent_truncated=true. Digest=CR-001 over selected bytes.
-  output: 64 lowercase hex.
-  verification: Known byte fixture and >4096-byte fixture reproduce digest and truncation flag.
+    user_agent_truncated=true. Digest=CR-001 over selected bytes. The identical reference function supplies review_decisions.user_agent_sha256 and the user_agent_sha256 field of public-share metadata/PDF access audit payloads; public-share audit payloads always record user_agent_truncated.
+  output: 64 lowercase hex plus a truncation boolean for audit payloads.
+  verification: A non-ASCII ISO-8859-1 byte fixture round-trips exactly; a >4096-byte fixture reproduces the digest/truncation flag; reviewer and public-share paths call the same reference function.
   failure: USER_AGENT_HASH_ERROR.
   dynamic_test_id: AT-COMP-028
 - id: CR-029
@@ -598,6 +599,9 @@ rules:
   - policy_documents.approved_at
   - policy_documents.created_at
   - policy_documents.effective_at
+  - public_share_links.created_at
+  - public_share_links.expires_at
+  - public_share_links.revoked_at
   - review_decisions.decided_at
   - reviewer_slots.last_login_at
   - reviewer_slots.last_viewed_at
@@ -636,6 +640,7 @@ rules:
   - internal_users.row_version
   - metadata_versions.row_version
   - metadata_versions.version_no
+  - public_share_links.row_version
   - reviewer_slots.row_version
   - signing_jobs.row_version
   - system_settings.row_version
@@ -677,9 +682,9 @@ rules:
     else 1. documents.reviewer_count is server-computed as COUNT(reviewer_slots) for the document current_content_version_id after slot creation and must be 1..100; clients cannot supply
     or alter it. policy_active=true iff active_policies points to the policy. signed_available=true iff content status=signed, signed_path/hash non-null, artifact integrity last outcome=match
     and requester is allowed by deadline rule. readiness="ready" iff DB reachable, data root writable, active audit key validates CR-018, signing material loads, signer heartbeat age<=60
-    seconds and worker heartbeat age<=60 seconds; otherwise "not_ready" with reason codes.
-  output: Deterministic booleans/quorum/readiness and exact reviewer_count.
-  verification: Fixture queries produce exact expected values, COUNT(reviewer_slots) equals stored reviewer_count, and any missing dependency forces not_ready.
+    seconds and worker heartbeat age<=60 seconds; otherwise "not_ready" with reason codes. PublicShare.status is revoked when revoked_at is non-null (highest precedence), otherwise expired when expires_at<=now, otherwise active; all timestamps are canonical CR-035 values.
+  output: Deterministic booleans/quorum/readiness, exact reviewer_count, and PublicShare.status.
+  verification: Fixture queries produce exact expected values, COUNT(reviewer_slots) equals stored reviewer_count, any missing dependency forces not_ready, and active/expiry-boundary/revoked-precedence fixtures yield active/expired/revoked.
   failure: DERIVED_VALUE_ERROR.
   dynamic_test_id: AT-COMP-038
 - id: CR-039
@@ -829,6 +834,8 @@ database_field_bindings:
   - CR-022
   reviewer_slots.token_digest:
   - CR-023
+  public_share_links.token_digest:
+  - CR-023
   reviewer_slots.access_code_hash:
   - CR-024
   sessions.session_digest:
@@ -966,6 +973,14 @@ database_field_bindings:
   - CR-035
   policy_documents.created_at:
   - CR-035
+  public_share_links.created_at:
+  - CR-035
+  public_share_links.expires_at:
+  - CR-035
+  public_share_links.revoked_at:
+  - CR-035
+  public_share_links.row_version:
+  - CR-036
   review_decisions.decided_at:
   - CR-035
   reviewer_slots.name_bound_at:

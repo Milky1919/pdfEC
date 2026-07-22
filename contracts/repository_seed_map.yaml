@@ -23,7 +23,7 @@ steps:
 - order: 6
   source: contracts/acceptance_tests.yaml
   target: tests/acceptance
-  verify: 159/159 pass
+  verify: 164/164 pass
 - order: 7
   source: docker/
   target: docker/

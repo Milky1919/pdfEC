@@ -215,7 +215,9 @@
       "passed": true,
       "evidence": {
         "token_length": 43,
-        "digest": "812577b701f9dc077881729cd2d2eda781a22baa2f6957916b7ad1f571369196",
+        "reviewer_digest": "812577b701f9dc077881729cd2d2eda781a22baa2f6957916b7ad1f571369196",
+        "public_share_digest": "8b8a92c4aafa8866ad729d2938168686873397b07cd46ee609632765e8796194",
+        "domains_separated": true,
         "wrong_pepper_mismatch": true
       }
     },
@@ -239,7 +241,10 @@
       "passed": true,
       "evidence": {
         "session_digest": "f0b3c6de0690ed3c630669e7534c07229273cf6aee37ccd2e6fe8c7b4b71a884",
-        "csrf_digest": "1b388aa64034556d43f25406fc853474a772568409f479c4c173951c56b9af68",
+        "csrf_digest": "90d56bada3800c76470bee7dbfce9e367bbae608ec3dcc3e5233a731604eeb90",
+        "csrf_length": 43,
+        "deterministic": true,
+        "context_bound": true,
         "domain_separated": true
       }
     },
@@ -269,6 +274,8 @@
       "evidence": {
         "hashed_bytes": 4096,
         "sha256": "6896d9ea3f73a4434f5832bc65714e7d066f177373f36f34dc8a6f735daa41b1",
+        "latin1_round_trip": true,
+        "reviewer_public_share_same_function": true,
         "truncated": true
       }
     },
@@ -297,7 +304,7 @@
       "evidence": {
         "subject_dn": "CN=PDFAPP Test",
         "serial_hex": "123",
-        "fingerprint": "121bbf796d346ac05cc9852b0919c7e24a00b787c0a1efc830cd82b8d1b3b77a"
+        "fingerprint": "4b2f4e8e28e0e7472b0f3259c3570264057553b916abc60098b65aad76a5d1f6"
       }
     },
     {
@@ -321,7 +328,7 @@
       "passed": true,
       "evidence": {
         "registered": {
-          "path": "/tmp/tmpm_wonklr/exports/j1/a.json",
+          "path": "/tmp/tmp5raxssp0/exports/j1/a.json",
           "sha256": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
           "byte_size": 11
         },
@@ -385,7 +392,10 @@
         "approval_quorum": 2,
         "policy_active": true,
         "signed_available": true,
-        "readiness": "ready"
+        "readiness": "ready",
+        "share_status_active": "active",
+        "share_status_expired": "expired",
+        "share_status_revoked": "revoked"
       }
     },
     {

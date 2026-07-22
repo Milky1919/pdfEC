@@ -50,7 +50,7 @@ def check_operation_set():
     iddiff=[]
     for k in set(ao)&set(oo):
         if ao[k]['operationId']!=oo[k].get('operationId'): iddiff.append((k,ao[k]['operationId'],oo[k].get('operationId')))
-    passed=a['operation_count']==48==len(ao)==len(oo) and not missing and not extra and not iddiff
+    passed=a['operation_count']==len(ao)==len(oo) and not missing and not extra and not iddiff
     return (ok if passed else fail)(f'auth={len(ao)} openapi={len(oo)} missing={len(missing)} extra={len(extra)} iddiff={len(iddiff)}',missing=missing,extra=extra,iddiff=iddiff)
 
 def check_role_matrix():
@@ -59,7 +59,9 @@ def check_role_matrix():
         op=oo.get(key,{})
         if op.get('x-roles')!=a['roles']: diffs.append({'operationId':a['operationId'],'field':'x-roles','expected':a['roles'],'actual':op.get('x-roles')})
         sec=op.get('security')
-        expected=[] if a['roles']==['PUBLIC'] else ([{'reviewerSession':[]}] if a['roles']==['REVIEWER'] else [{'internalSession':[]}])
+        expected=([] if a['roles']==['PUBLIC'] else
+                  ([{'reviewerSession':[]}] if a['roles']==['REVIEWER'] else
+                   ([{'publicShareBearer':[]}] if a['roles']==['PUBLIC_SHARE'] else [{'internalSession':[]}])))
         if sec!=expected: diffs.append({'operationId':a['operationId'],'field':'security','expected':expected,'actual':sec})
     return (ok if not diffs else fail)(f'operations={len(ao)} differences={len(diffs)}',differences=diffs)
 
@@ -195,7 +197,7 @@ def check_transaction_conditional():
     return (ok if passed else fail)(f'electronic_without_transaction={evalid} internal_without_transaction={ivalid}',electronic=evalid,internal=ivalid)
 
 def check_list_schemas():
-    ids=['internalUsersList','documentsSearch','documentEventsList','integrityChecksList','legalHoldsList','changeRequestsList','policiesList','exportsList']
+    ids=['internalUsersList','documentsSearch','documentEventsList','integrityChecksList','legalHoldsList','changeRequestsList','policiesList','exportsList','publicSharesList']
     o=load_yaml('contracts/openapi.yaml'); bad=[]
     for oid in ids:
         a,op=_op_by_id(oid); resp=op['responses'][a['status']]['content']['application/json']['schema']; s=deref(resp,o)
@@ -203,7 +205,7 @@ def check_list_schemas():
     return (ok if not bad else fail)(f'checked={len(ids)} invalid={bad}',invalid=bad)
 
 def check_range_contract():
-    ids=['contentOriginalDownload','contentSignedDownload','reviewerPdfGet','reviewerSignedPdfGet']; bad=[]
+    ids=['contentOriginalDownload','contentSignedDownload','reviewerPdfGet','reviewerSignedPdfGet','publicSharePdfGet']; bad=[]
     for oid in ids:
         _,op=_op_by_id(oid); params={(p['in'],p['name']):p for p in op.get('parameters',[])}; rs=op['responses']
         cond=('header','Range') in params and all(x in rs for x in ['200','206','416']) and 'Content-Range' in rs['206'].get('headers',{}) and 'Content-Range' in rs['416'].get('headers',{}) and list(rs['200'].get('content',{}))==['application/pdf']
@@ -233,7 +235,7 @@ def check_limits():
 
 
 def check_row_version_columns():
-    tables=['internal_users','documents','content_versions','metadata_versions','reviewer_slots','signing_jobs','change_requests','export_jobs','system_settings']; c=sqlite_schema(); missing=[]
+    tables=['internal_users','documents','content_versions','metadata_versions','reviewer_slots','signing_jobs','change_requests','export_jobs','system_settings','public_share_links']; c=sqlite_schema(); missing=[]
     for t in tables:
         cols={r['name'] for r in c.execute(f'PRAGMA table_info({t})')}
         if 'row_version' not in cols: missing.append(t)
@@ -538,8 +540,16 @@ def check_manifest():
     if not m or not sums.exists(): return fail('SPEC_MANIFEST.yaml or SHA256SUMS missing')
     problems=[]
     dynamic_names={'SPEC_MANIFEST.yaml','SHA256SUMS','qa/acceptance_results.json','qa/acceptance_results.csv','qa/release_gate_results.json','qa/independent_review_report.json','qa/final_self_review.json','qa/consistency_report.json','qa/manifest_validation_report.json','qa/computation_rules_report.json','qa/computation_rules_results.csv','qa/db_invariants_report.json','qa/db_bypass_report.json','qa/db_bypass_attempts.csv','qa/certificate_test_report.json','qa/restore_test_report.json','qa/nginx_test_report.json','qa/prepare_host_report.json','qa/container_build_report.json','qa/seed_runtime_report.json','qa/render_validation.json','qa/reproducibility_preflight.json'}
-    dynamic_prefixes=('qa/logs/','qa/render_contacts/')
-    all_files={p.relative_to(ROOT).as_posix():p for p in ROOT.rglob('*') if p.is_file() and '__pycache__' not in p.parts and '.pytest_cache' not in p.parts}
+    dynamic_prefixes=('qa/logs/','qa/render_contacts/','reports/')
+    excluded_parts={'__pycache__','.pytest_cache','.ruff_cache','.mypy_cache','.git'}
+    excluded_prefixes=('docker/runtime/','runtime/','release/','tmp/')
+    excluded_paths={'docker/.env'}
+    all_files={}
+    for p in ROOT.rglob('*'):
+        rel=p.relative_to(ROOT).as_posix()
+        if (p.is_file() and not any(x in p.parts for x in excluded_parts)
+                and rel not in excluded_paths and not rel.startswith(excluded_prefixes)):
+            all_files[rel]=p
     expected_normative={rel for rel in all_files if rel not in dynamic_names and not rel.startswith(dynamic_prefixes) and not rel.endswith('.pre.json')}
     manifest_paths=[]
     for e in m.get('files',[]):
@@ -551,7 +561,7 @@ def check_manifest():
         problems.append({'issue':'manifest normative file set mismatch','missing':sorted(expected_normative-set(manifest_paths)),'extra':sorted(set(manifest_paths)-expected_normative)})
     if m.get('file_count')!=len(manifest_paths) or m.get('version')!='3.2.0': problems.append({'issue':'manifest metadata mismatch','file_count':m.get('file_count'),'actual':len(manifest_paths),'version':m.get('version')})
     sum_entries={}
-    for line in sums.read_text().splitlines():
+    for line in sums.read_text(encoding='utf-8').splitlines():
         if not line.strip(): continue
         try: h,path=line.split('  ',1)
         except ValueError: problems.append({'issue':'invalid SHA256SUMS line','line':line}); continue

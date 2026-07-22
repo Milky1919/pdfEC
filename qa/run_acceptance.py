@@ -26,7 +26,7 @@ def api_result(opid):
  problems=[]
  if op.get('operationId')!=opid: problems.append('operationId')
  if op.get('x-roles')!=a['roles']: problems.append('x-roles')
- expsec=[] if a['roles']==['PUBLIC'] else ([{'reviewerSession':[]}] if a['roles']==['REVIEWER'] else [{'internalSession':[]}])
+ expsec=([] if a['roles']==['PUBLIC'] else ([{'reviewerSession':[]}] if a['roles']==['REVIEWER'] else ([{'publicShareBearer':[]}] if a['roles']==['PUBLIC_SHARE'] else [{'internalSession':[]}])))
  if op.get('security')!=expsec: problems.append('security')
  if a['status'] not in op.get('responses',{}): problems.append('success status')
  if a['request']:

@@ -1,5 +1,5 @@
 version: 3.2.0
-test_count: 159
+test_count: 164
 test_scope: 正本パッケージの実行可能性・相互整合性・DB統制・40計算契約の動的改変検知。生成製品は同じIDと判定式をE2Eへ実装して再実行する。
 required_fields:
 - given
@@ -1399,14 +1399,117 @@ tests:
   executor:
     kind: api_contract
     operation_id: reviewerEventsGet
+- id: AT-API-049
+  category: OpenAPI/認可
+  requirement_id: FR-SHARE-001
+  given: authorization.yamlにpublicShareCreateがPOST /api/internal/documents/{document_id}/sharesとして定義され、許可ロールがSYSTEM_ADMINとRECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/shares postを取得する
+  then: operationId、x-roles、security、request schema=PublicShareCreateRequest、success=201、response=PublicShareCreatedが完全一致する [AT-API-049]
+  input: &id049
+    operationId: publicShareCreate
+    method: POST
+    path: /api/internal/documents/{document_id}/shares
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: PublicShareCreateRequest
+    success_status: '201'
+    response_schema: PublicShareCreated
+  expected: *id049
+  assertion: result.passed == true and actual.operationId == "publicShareCreate" and actual.method == "POST" and actual.path == "/api/internal/documents/{document_id}/shares" and actual.problems == [] and test.id == "AT-API-049"
+  executor:
+    kind: api_contract
+    operation_id: publicShareCreate
+- id: AT-API-050
+  category: OpenAPI/認可
+  requirement_id: FR-SHARE-001
+  given: authorization.yamlにpublicSharesListがGET /api/internal/documents/{document_id}/sharesとして定義され、許可ロールがSYSTEM_ADMINとRECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/shares getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PublicShareListが完全一致する [AT-API-050]
+  input: &id050
+    operationId: publicSharesList
+    method: GET
+    path: /api/internal/documents/{document_id}/shares
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: null
+    success_status: '200'
+    response_schema: PublicShareList
+  expected: *id050
+  assertion: result.passed == true and actual.operationId == "publicSharesList" and actual.method == "GET" and actual.path == "/api/internal/documents/{document_id}/shares" and actual.problems == [] and test.id == "AT-API-050"
+  executor:
+    kind: api_contract
+    operation_id: publicSharesList
+- id: AT-API-051
+  category: OpenAPI/認可
+  requirement_id: FR-SHARE-001
+  given: authorization.yamlにpublicShareRevokeがDELETE /api/internal/documents/{document_id}/shares/{share_id}として定義され、許可ロールがSYSTEM_ADMINとRECORDS_MANAGER
+  when: openapi.yamlの/api/internal/documents/{document_id}/shares/{share_id} deleteを取得する
+  then: operationId、x-roles、security、request schema=none、success=204、response=EmptyResponseが完全一致する [AT-API-051]
+  input: &id051
+    operationId: publicShareRevoke
+    method: DELETE
+    path: /api/internal/documents/{document_id}/shares/{share_id}
+    roles:
+    - SYSTEM_ADMIN
+    - RECORDS_MANAGER
+    request_schema: null
+    success_status: '204'
+    response_schema: EmptyResponse
+  expected: *id051
+  assertion: result.passed == true and actual.operationId == "publicShareRevoke" and actual.method == "DELETE" and actual.path == "/api/internal/documents/{document_id}/shares/{share_id}" and actual.problems == [] and test.id == "AT-API-051"
+  executor:
+    kind: api_contract
+    operation_id: publicShareRevoke
+- id: AT-API-052
+  category: OpenAPI/認可
+  requirement_id: FR-SHARE-001
+  given: authorization.yamlにpublicShareMetadataGetがGET /api/public/shareとして定義され、許可ロールがPUBLIC_SHARE
+  when: openapi.yamlの/api/public/share getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PublicShareMetadataが完全一致する [AT-API-052]
+  input: &id052
+    operationId: publicShareMetadataGet
+    method: GET
+    path: /api/public/share
+    roles:
+    - PUBLIC_SHARE
+    request_schema: null
+    success_status: '200'
+    response_schema: PublicShareMetadata
+  expected: *id052
+  assertion: result.passed == true and actual.operationId == "publicShareMetadataGet" and actual.method == "GET" and actual.path == "/api/public/share" and actual.problems == [] and test.id == "AT-API-052"
+  executor:
+    kind: api_contract
+    operation_id: publicShareMetadataGet
+- id: AT-API-053
+  category: OpenAPI/認可
+  requirement_id: FR-SHARE-001
+  given: authorization.yamlにpublicSharePdfGetがGET /api/public/share/pdfとして定義され、許可ロールがPUBLIC_SHARE
+  when: openapi.yamlの/api/public/share/pdf getを取得する
+  then: operationId、x-roles、security、request schema=none、success=200、response=PdfBinaryが完全一致する [AT-API-053]
+  input: &id053
+    operationId: publicSharePdfGet
+    method: GET
+    path: /api/public/share/pdf
+    roles:
+    - PUBLIC_SHARE
+    request_schema: null
+    success_status: '200'
+    response_schema: PdfBinary
+  expected: *id053
+  assertion: result.passed == true and actual.operationId == "publicSharePdfGet" and actual.method == "GET" and actual.path == "/api/public/share/pdf" and actual.problems == [] and test.id == "AT-API-053"
+  executor:
+    kind: api_contract
+    operation_id: publicSharePdfGet
 - id: AT-CON-001
   category: 横断整合性
   requirement_id: SEC-001
-  given: authorization.yamlのoperation_count=48
+  given: authorization.yamlのoperation_count=53
   when: OpenAPIのHTTP operation集合と比較する
   then: method/path/operationIdの差分が0件 [AT-CON-001]
   input:
-    expected_operations: 48
+    expected_operations: 53
   expected:
     missing: 0
     extra: 0
@@ -1417,11 +1520,11 @@ tests:
 - id: AT-CON-002
   category: 横断整合性
   requirement_id: SEC-001
-  given: 7ロールと各operationのrolesが定義済み
-  when: OpenAPI x-roles/securityと認可正本を全48件比較する
-  then: 全48 operationのroles/security差分が0件になる [AT-CON-002]
+  given: 8ロールと各operationのrolesが定義済み
+  when: OpenAPI x-roles/securityと認可正本を全53件比較する
+  then: 全53 operationのroles/security差分が0件になる [AT-CON-002]
   input:
-    operations: 48
+    operations: 53
   expected:
     role_differences: 0
   assertion: result.passed == true and executor.check == "role_matrix" and test.id == "AT-CON-002"
@@ -1590,7 +1693,7 @@ tests:
 - id: AT-CON-013
   category: 横断整合性
   requirement_id: SEC-001
-  given: 一覧APIが8件定義済み
+  given: 一覧APIが9件定義済み
   when: 各200 response schemaのitemsを確認する
   then: 全一覧がarray itemsを持つ [AT-CON-013]
   input:
@@ -1603,6 +1706,7 @@ tests:
     - changeRequestsList
     - policiesList
     - exportsList
+    - publicSharesList
   expected:
     invalid: 0
   assertion: result.passed == true and executor.check == "list_schemas" and test.id == "AT-CON-013"
@@ -1612,15 +1716,16 @@ tests:
 - id: AT-CON-014
   category: 横断整合性
   requirement_id: SEC-001
-  given: PDF配信operationが4件
+  given: PDF配信operationが5件
   when: Range入力と200/206/416 responseを確認する
-  then: 全4件にRange、Content-Range、416が存在する [AT-CON-014]
+  then: 全5件にRange、Content-Range、416が存在する [AT-CON-014]
   input:
     operations:
     - contentOriginalDownload
     - contentSignedDownload
     - reviewerPdfGet
     - reviewerSignedPdfGet
+    - publicSharePdfGet
   expected:
     invalid: 0
   assertion: result.passed == true and executor.check == "range_contract" and test.id == "AT-CON-014"
@@ -1699,8 +1804,8 @@ tests:
   category: 横断整合性
   requirement_id: FR-REC-001
   given: schema.sqlをSQLiteへ適用済み
-  when: documents/content_versions/change_requests/export_jobs等のPRAGMA table_infoを確認する
-  then: 指定8表すべてrow_versionを持つ [AT-CON-019]
+  when: documents/content_versions/change_requests/export_jobs/public_share_links等のPRAGMA table_infoを確認する
+  then: 指定10表すべてrow_versionを持つ [AT-CON-019]
   input:
     tables:
     - internal_users
@@ -1711,6 +1816,8 @@ tests:
     - signing_jobs
     - change_requests
     - export_jobs
+    - system_settings
+    - public_share_links
   expected:
     missing: 0
   assertion: result.passed == true and executor.check == "row_version_columns" and test.id == "AT-CON-019"
@@ -2619,17 +2726,19 @@ tests:
     kind: computation_rule
     result_id: AT-COMP-022
 - id: AT-COMP-023
-  category: 計算契約/reviewer token digest
+  category: 計算契約/reviewer/public-share token domain separation
   requirement_id: FR-COMP-001
   given: 0..31の32 bytesとpepper P×32を用意する [AT-COMP-023]
-  when: base64url-no-padding tokenをdomain付きHMAC-SHA256する
-  then: token長43、誤pepper digest不一致となる
+  when: base64url-no-padding tokenをreviewer/public-share各domain付きHMAC-SHA256する
+  then: token長43、両domainのdigest不一致、誤pepper digest不一致となる
   input:
     raw_bytes: 32
     pepper: PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
   expected:
     passed: true
     token_length: 43
+    domains_separated: true
+    wrong_pepper_mismatch: true
   assertion: result.passed == true and result.id == "AT-COMP-023" and result.rule_id == "CR-023" and test.id == "AT-COMP-023"
   executor:
     kind: computation_rule
@@ -2651,18 +2760,23 @@ tests:
     kind: computation_rule
     result_id: AT-COMP-024
 - id: AT-COMP-025
-  category: 計算契約/session/CSRF domain separation
+  category: 計算契約/session/CSRF deterministic recovery and domain separation
   requirement_id: FR-COMP-001
-  given: 同一token T×32とsession key S×32を用意する [AT-COMP-025]
-  when: SESSIONとCSRFの異なるprefixでHMACする
-  then: 2 digestが異なり各64桁になる
+  given: 同一の32-byte raw sessionと32-byte session keyにinternal/reviewer contextを用意する [AT-COMP-025]
+  when: 同一contextのCSRF tokenを2回導出し、contextを変えて再導出し、SESSION/CSRF別domainで保存digestを計算する
+  then: 同一raw session/key/contextから同一の43-char tokenが復元され、internalとreviewerは異なり、session/CSRF保存digestはdomain separationされる
   input:
-    same_token: true
-    domains:
-    - SESSION
-    - CSRF
+    raw_session_bytes: 32
+    session_key_bytes: 32
+    contexts:
+    - internal
+    - reviewer
+    repeated_same_context: true
   expected:
     passed: true
+    csrf_length: 43
+    deterministic: true
+    context_bound: true
     domain_separated: true
   assertion: result.passed == true and result.id == "AT-COMP-025" and result.rule_id == "CR-025" and test.id == "AT-COMP-025"
   executor:
@@ -2701,16 +2815,18 @@ tests:
     kind: computation_rule
     result_id: AT-COMP-027
 - id: AT-COMP-028
-  category: 計算契約/User-Agent byte-domain hash
+  category: 計算契約/reviewer・public-share User-Agent byte-domain hash
   requirement_id: FR-COMP-001
-  given: latin1 Aを5000 bytes用意する [AT-COMP-028]
-  when: 先頭4096 bytesだけSHA-256しtruncated=trueとする
-  then: 全5000 bytes hashとは異なりhashed_bytes=4096となる
+  given: 非ASCII latin1 byte fixtureとA×5000 bytesを用意する [AT-COMP-028]
+  when: reviewer/public-share共通関数でlatin1再encodeし先頭4096 bytesをSHA-256する
+  then: 非ASCII byteが厳密復元され、長文はhashed_bytes=4096かつtruncated=trueとなる
   input:
     bytes: 5000
     limit: 4096
   expected:
     passed: true
+    latin1_round_trip: true
+    reviewer_public_share_same_function: true
     truncated: true
   assertion: result.passed == true and result.id == "AT-COMP-028" and result.rule_id == "CR-028" and test.id == "AT-COMP-028"
   executor:
@@ -2867,9 +2983,9 @@ tests:
 - id: AT-COMP-038
   category: 計算契約/派生API値の固定式
   requirement_id: FR-COMP-001
-  given: reviewer_count=3のdocumentとcurrent content versionへ3 reviewer_slotsを実SQLiteに登録する [AT-COMP-038]
-  when: authoritative DB行からreviewer_countと他の派生値を算出する
-  then: 保存reviewer_countがCOUNT(reviewer_slots)=3と一致し、quorum/readiness等も固定式どおりになる
+  given: reviewer_count=3のdocument、3 reviewer_slots、active/expiry境界/revokedの共有時刻fixtureを用意する [AT-COMP-038]
+  when: authoritative DB行と現在時刻からreviewer_count、他の派生値、PublicShare.statusを算出する
+  then: reviewer_countがCOUNT=3と一致し、共有statusはactive/expired/revoked（revoked優先）になる
   input:
     document_id: d1
     content_version_id: c1
@@ -2883,6 +2999,9 @@ tests:
     reviewer_slots_count: 3
     approval_quorum: 2
     readiness: ready
+    share_status_active: active
+    share_status_expired: expired
+    share_status_revoked: revoked
   assertion: result.passed == true and result.id == "AT-COMP-038" and result.rule_id == "CR-038" and test.id == "AT-COMP-038"
   executor:
     kind: computation_rule

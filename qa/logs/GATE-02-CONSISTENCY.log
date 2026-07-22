@@ -1,8 +1,8 @@
-PASS operation_set: auth=48 openapi=48 missing=0 extra=0 iddiff=0
-PASS role_matrix: operations=48 differences=0
+PASS operation_set: auth=53 openapi=53 missing=0 extra=0 iddiff=0
+PASS role_matrix: operations=53 differences=0
 PASS state_sets: machines=5 differences=0
 PASS state_transitions: machines=5 differences=0
-PASS config_env: expected=20 actual=20 missing=0 unknown=0
+PASS config_env: expected=27 actual=27 missing=0 unknown=0
 PASS secret_mounts: service_secret_bindings=13 differences=0
 PASS bootstrap_isolation: regular=[] bootstrap=['bootstrap']
 PASS bootstrap_variable: canonical_matches=2 legacy_matches=0
@@ -10,13 +10,13 @@ PASS storage_mount: missing=[]
 PASS correction_upload: content_types=['application/pdf'] headers=['If-Match', 'X-Content-SHA256']
 PASS record_kind: required=True enum=['electronic_transaction', 'internal_document', 'other']
 PASS transaction_conditional: electronic_without_transaction=False internal_without_transaction=True
-PASS list_schemas: checked=8 invalid=[]
-PASS range_contract: checked=4 invalid=[]
+PASS list_schemas: checked=9 invalid=[]
+PASS range_contract: checked=5 invalid=[]
 PASS sse_contract: last_event_id=True content_types=['text/event-stream']
 PASS policy_body: content_types=['multipart/form-data'] required=['docx_file', 'metadata', 'pdf_file']
 PASS transaction_fields: required=['transaction_date', 'amount_minor', 'currency', 'counterparty', 'document_type', 'direction']
 PASS limits: {"build": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "config": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "openapi_reviewer_max": 100, "document_request_limit": 115343360, "policy_request_limit": 115343360, "nginx_110m": true}
-PASS row_version_columns: tables=9 missing=[]
+PASS row_version_columns: tables=10 missing=[]
 PASS signature_columns: missing={}
 PASS self_signed_boundary: self-signed certificate is not AATL trusted by default; Acrobat trust depends on explicit local trust configuration
 PASS aatl_boundary: runtime_checks=5 statement=AATL readiness is configuration capability, not proof that a supplied certificate is trusted
@@ -34,7 +34,7 @@ PASS change_exclusion: CREATE UNIQUE INDEX uq_change_request_active_document
  WHERE state IN ('submitted','under_review','approved','executing')
 PASS pointer_integrity: passed=2/2
 PASS lineage: controls_present=4/4
-PASS cookie_profiles: {"production": {"PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_required": true}, "development": {"PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev", "PDFAPP_SESSION_COOKIE_SECURE": false, "tls_required": false}}
+PASS cookie_profiles: {"production": {"PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_required": true}, "development": {"PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev", "PDFAPP_SESSION_COOKIE_SECURE": false, "tls_required": false}, "server_proxy": {"PDFAPP_PUBLIC_BASE_URL": "https://pdf.example.com", "PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_REVIEWER_COOKIE_NAME": "__Host-pdfapp_reviewer", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_terminated_upstream": true}}
 PASS docker_context: missing_copy_sources=[] digest_pinned=True python_exact=True nginx_exact=True
 PASS compose_storage: missing_data=[] not_read_only=[]
 PASS signer_secrets: missing=[]
@@ -42,9 +42,9 @@ PASS seed_map: steps=7 invalid=0 exact_order=True
 PASS gate_commands: gates=11 invalid=0
 PASS gate_evidence: gates=11 unique=True invalid=0 catalog_diff=0
 PASS single_canonical: version=3.2.0 docs=['consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx'] canonical=consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx machine_missing=0 machine_extra=0
-PASS requirement_references: requirements=21 tests=159 missing_refs=0 unknown_requirement_ids=0
-PASS acceptance_specificity: tests=159 unique=159 invalid=0 duplicate_fields=[] assertion_id_missing=0
-PASS openapi_closed_schemas: object_schemas=54 open=0
-PASS computation_rules: rules=40 db_bindings=132 candidate_fields=111 unbound=0 dynamic=40/40 problems=0
+PASS requirement_references: requirements=22 tests=164 missing_refs=0 unknown_requirement_ids=0
+PASS acceptance_specificity: tests=164 unique=164 invalid=0 duplicate_fields=[] assertion_id_missing=0
+PASS openapi_closed_schemas: object_schemas=59 open=0
+PASS computation_rules: rules=40 db_bindings=137 candidate_fields=116 unbound=0 dynamic=40/40 problems=0
 SUMMARY 46/46 passed
 exit_code=0

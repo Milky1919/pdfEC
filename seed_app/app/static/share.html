@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#14324a">
+  <title>署名済みPDFの共有 | PDF電子証明</title>
+  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260722-share1">
+  <script src="/static/share.js?v=3.2.0-20260722-share1" defer></script>
+</head>
+<body class="reviewer-body share-body">
+  <a class="skip-link" href="#share-main">本文へ移動</a>
+  <header class="reviewer-header">
+    <div class="brand-lockup inverse"><span class="brand-mark" aria-hidden="true">証</span><span>PDF電子証明</span></div>
+    <span class="security-label"><span aria-hidden="true">●</span> 署名済み文書の共有</span>
+  </header>
+
+  <main id="share-main" class="share-main">
+    <section id="share-loading" class="share-status-card" aria-labelledby="share-loading-heading">
+      <span class="spinner large" aria-hidden="true"></span>
+      <h1 id="share-loading-heading">共有文書を確認しています</h1>
+      <p>しばらくお待ちください。</p>
+    </section>
+
+    <section id="share-error" class="share-status-card error-state" aria-labelledby="share-error-heading" hidden>
+      <span class="error-mark" aria-hidden="true">!</span>
+      <h1 id="share-error-heading" tabindex="-1">文書を表示できません</h1>
+      <p id="share-error-message" role="alert">共有URLを確認してください。</p>
+      <p class="field-help">リンクの発行元へ新しい共有URLをご依頼ください。</p>
+    </section>
+
+    <section id="share-content" class="share-document" aria-labelledby="share-title" hidden>
+      <div class="share-heading">
+        <div><p class="eyebrow">SIGNED DOCUMENT</p><h1 id="share-title">署名済み文書</h1><p>発行元が共有した署名済みPDFです。</p></div>
+        <span class="badge success">署名済み</span>
+      </div>
+      <dl class="share-metadata">
+        <div><dt>共有期限</dt><dd id="share-expires">—</dd></div>
+        <div><dt>署名済みPDF SHA-256</dt><dd><code id="share-sha256" class="mono">—</code></dd></div>
+      </dl>
+      <div class="share-actions" aria-label="PDF操作">
+        <button id="share-open" class="button secondary" type="button" disabled>別画面で開く</button>
+        <button id="share-download" class="button primary" type="button">ダウンロード</button>
+      </div>
+      <section class="pdf-panel share-pdf-panel" aria-labelledby="share-pdf-heading">
+        <div class="panel-heading"><h2 id="share-pdf-heading">署名済みPDF</h2><span id="share-pdf-status" class="muted" role="status" aria-live="polite">読み込み中</span></div>
+        <div id="share-pdf-loading" class="pdf-placeholder"><span class="spinner" aria-hidden="true"></span>PDFを読み込んでいます</div>
+        <iframe id="share-pdf-frame" class="pdf-frame" title="共有された署名済みPDF" referrerpolicy="no-referrer" hidden></iframe>
+        <div id="share-pdf-error" class="empty-state" hidden><strong>ブラウザ内で表示できませんでした</strong><span>ダウンロードボタンからPDFを取得してください。</span></div>
+      </section>
+      <aside class="share-security-note"><strong>共有URLの取扱い</strong><p>このURLを知っている人は期限内にPDFを閲覧できます。第三者への転送はお控えください。</p></aside>
+    </section>
+  </main>
+
+  <footer class="reviewer-footer"><p>このページはアカウントへのログインを求めません。パスワードや個人情報の入力画面が表示された場合は、発行元へお問い合わせください。</p></footer>
+  <noscript><p class="noscript">共有PDFの表示にはJavaScriptを有効にしてください。</p></noscript>
+</body>
+</html>

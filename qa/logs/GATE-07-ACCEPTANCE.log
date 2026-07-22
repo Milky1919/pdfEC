@@ -20,26 +20,26 @@ PASS AT-COMP-019 CR-019: {"old_key_missing_detected": "AUDIT_HISTORICAL_KEY_MISS
 PASS AT-COMP-020 CR-020: {"authoritative_rows": 1, "resolved": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
 PASS AT-COMP-021 CR-021: {"actual": "011963485a88ef694934f1f3f4cfb3bf084b361acaa222b1e5ec238a9da82ecf", "artifact": "original_pdf", "error_code": null, "expected": "962f85a27854336f3286ad54b49321f62525043b5f3508b2ecc887fdd6e7550e", "outcome": "mismatch"}
 PASS AT-COMP-022 CR-022: {"missing_actual": null, "missing_error": "FILE_MISSING", "signed_outcome": "mismatch"}
-PASS AT-COMP-023 CR-023: {"digest": "812577b701f9dc077881729cd2d2eda781a22baa2f6957916b7ad1f571369196", "token_length": 43, "wrong_pepper_mismatch": true}
+PASS AT-COMP-023 CR-023: {"domains_separated": true, "public_share_digest": "8b8a92c4aafa8866ad729d2938168686873397b07cd46ee609632765e8796194", "reviewer_digest": "812577b701f9dc077881729cd2d2eda781a22baa2f6957916b7ad1f571369196", "token_length": 43, "wrong_pepper_mismatch": true}
 PASS AT-COMP-024 CR-024: {"display": "GEYT-CMJR-GEYT-CMJR-GEYT-CMJR-GEYT-CMJR", "phc_prefix": ["argon2id", "v=19", "m=65536,t=3,p=1"], "wrong_code_rejected": true}
-PASS AT-COMP-025 CR-025: {"csrf_digest": "1b388aa64034556d43f25406fc853474a772568409f479c4c173951c56b9af68", "domain_separated": true, "session_digest": "f0b3c6de0690ed3c630669e7534c07229273cf6aee37ccd2e6fe8c7b4b71a884"}
+PASS AT-COMP-025 CR-025: {"context_bound": true, "csrf_digest": "90d56bada3800c76470bee7dbfce9e367bbae608ec3dcc3e5233a731604eeb90", "csrf_length": 43, "deterministic": true, "domain_separated": true, "session_digest": "f0b3c6de0690ed3c630669e7534c07229273cf6aee37ccd2e6fe8c7b4b71a884"}
 PASS AT-COMP-026 CR-026: {"old_digest_matches_new_key": false, "old_revoked": true}
 PASS AT-COMP-027 CR-027: {"algorithm": "argon2id", "current_verified": true, "history_reuse_detected": true}
-PASS AT-COMP-028 CR-028: {"hashed_bytes": 4096, "sha256": "6896d9ea3f73a4434f5832bc65714e7d066f177373f36f34dc8a6f735daa41b1", "truncated": true}
+PASS AT-COMP-028 CR-028: {"hashed_bytes": 4096, "latin1_round_trip": true, "reviewer_public_share_same_function": true, "sha256": "6896d9ea3f73a4434f5832bc65714e7d066f177373f36f34dc8a6f735daa41b1", "truncated": true}
 PASS AT-COMP-029 CR-029: {"idempotent": true, "normalized": "acme corp"}
 PASS AT-COMP-030 CR-030: {"bound_name_normalized": "山田 太郎", "equivalent_login": true}
-PASS AT-COMP-031 CR-031: {"fingerprint": "121bbf796d346ac05cc9852b0919c7e24a00b787c0a1efc830cd82b8d1b3b77a", "serial_hex": "123", "subject_dn": "CN=PDFAPP Test"}
+PASS AT-COMP-031 CR-031: {"fingerprint": "4b2f4e8e28e0e7472b0f3259c3570264057553b916abc60098b65aad76a5d1f6", "serial_hex": "123", "subject_dn": "CN=PDFAPP Test"}
 PASS AT-COMP-032 CR-032: {"ltv_enabled": 1, "matrix": {"('fail', 'pass', 'pass')": "invalid", "('pass', 'fail', 'pass')": "invalid", "('pass', 'pass', 'pass')": "valid", "('pass', 'pass', 'unavailable')": "indeterminate"}, "tsa_used": 1}
-PASS AT-COMP-033 CR-033: {"integrity": "match", "registered": {"byte_size": 11, "path": "/tmp/tmpm_wonklr/exports/j1/a.json", "sha256": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93"}}
+PASS AT-COMP-033 CR-033: {"integrity": "match", "registered": {"byte_size": 11, "path": "/tmp/tmp5raxssp0/exports/j1/a.json", "sha256": "4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93"}}
 PASS AT-COMP-034 CR-034: {"byte_identical": true, "entries": ["a.txt", "b.txt", "manifest.json"], "sha256": "054b90db2a39a3ebd42de27cbeabb37002378212af2ff48222beb395b3aa09ed"}
 PASS AT-COMP-035 CR-035: {"derived_expiry": "2026-06-25T00:02:02.000003Z", "naive_rejected": true, "normalized_timestamp": "2026-06-25T00:01:02.000003Z", "uuid7_a": "019728c9-c000-7000-8000-000000000001", "uuid7_b": "019728c9-c000-7000-8000-000000000002"}
 PASS AT-COMP-036 CR-036: {"new_row_version": 2, "row_version_bypass_rejected": true}
 PASS AT-COMP-037 CR-037: {"cursor_length": 354, "tamper_rejected": true, "tie_breaker": "document_id ASC"}
-PASS AT-COMP-038 CR-038: {"approval_quorum": 2, "has_changes": true, "legal_hold_active": true, "policy_active": true, "readiness": "ready", "reviewer_count_stored": 3, "reviewer_slots_count": 3, "signed_available": true}
+PASS AT-COMP-038 CR-038: {"approval_quorum": 2, "has_changes": true, "legal_hold_active": true, "policy_active": true, "readiness": "ready", "reviewer_count_stored": 3, "reviewer_slots_count": 3, "share_status_active": "active", "share_status_expired": "expired", "share_status_revoked": "revoked", "signed_available": true}
 PASS AT-COMP-039 CR-039: {"attempts": 1, "first_owner": "w1", "row_version": 2, "second_owner_rows": 0}
 PASS AT-COMP-040 CR-040: {"orphan_references": []}
 SUMMARY 40/40 passed
-manifest_files=150 full_checksums=205
+manifest_files=126 full_checksums=208
 PASS AT-DB-001 DB外部キー: FOREIGN KEY constraint failed
 PASS AT-DB-002 current content同一文書: current_content_version_wrong_document
 PASS AT-DB-003 current metadata同一文書: current_metadata_version_wrong_document
@@ -107,11 +107,16 @@ PASS AT-API-045 OpenAPI/認可: contract fields exact
 PASS AT-API-046 OpenAPI/認可: contract fields exact
 PASS AT-API-047 OpenAPI/認可: contract fields exact
 PASS AT-API-048 OpenAPI/認可: contract fields exact
-PASS AT-CON-001 横断整合性: auth=48 openapi=48 missing=0 extra=0 iddiff=0
-PASS AT-CON-002 横断整合性: operations=48 differences=0
+PASS AT-API-049 OpenAPI/認可: contract fields exact
+PASS AT-API-050 OpenAPI/認可: contract fields exact
+PASS AT-API-051 OpenAPI/認可: contract fields exact
+PASS AT-API-052 OpenAPI/認可: contract fields exact
+PASS AT-API-053 OpenAPI/認可: contract fields exact
+PASS AT-CON-001 横断整合性: auth=53 openapi=53 missing=0 extra=0 iddiff=0
+PASS AT-CON-002 横断整合性: operations=53 differences=0
 PASS AT-CON-003 横断整合性: machines=5 differences=0
 PASS AT-CON-004 横断整合性: machines=5 differences=0
-PASS AT-CON-005 横断整合性: expected=20 actual=20 missing=0 unknown=0
+PASS AT-CON-005 横断整合性: expected=27 actual=27 missing=0 unknown=0
 PASS AT-CON-006 横断整合性: service_secret_bindings=13 differences=0
 PASS AT-CON-007 横断整合性: regular=[] bootstrap=['bootstrap']
 PASS AT-CON-008 横断整合性: canonical_matches=2 legacy_matches=0
@@ -119,13 +124,13 @@ PASS AT-CON-009 横断整合性: missing=[]
 PASS AT-CON-010 横断整合性: content_types=['application/pdf'] headers=['If-Match', 'X-Content-SHA256']
 PASS AT-CON-011 横断整合性: required=True enum=['electronic_transaction', 'internal_document', 'other']
 PASS AT-CON-012 横断整合性: electronic_without_transaction=False internal_without_transaction=True
-PASS AT-CON-013 横断整合性: checked=8 invalid=[]
-PASS AT-CON-014 横断整合性: checked=4 invalid=[]
+PASS AT-CON-013 横断整合性: checked=9 invalid=[]
+PASS AT-CON-014 横断整合性: checked=5 invalid=[]
 PASS AT-CON-015 横断整合性: last_event_id=True content_types=['text/event-stream']
 PASS AT-CON-016 横断整合性: content_types=['multipart/form-data'] required=['docx_file', 'metadata', 'pdf_file']
 PASS AT-CON-017 横断整合性: required=['transaction_date', 'amount_minor', 'currency', 'counterparty', 'document_type', 'direction']
 PASS AT-CON-018 横断整合性: {"build": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "config": {"pdf_bytes": 104857600, "pdf_pages": 1000, "reviewers_per_version": 100, "http_request_bytes": 115343360}, "openapi_reviewer_max": 100, "document_request_limit": 115343360, "policy_request_limit": 115343360, "nginx_110m": true}
-PASS AT-CON-019 横断整合性: tables=9 missing=[]
+PASS AT-CON-019 横断整合性: tables=10 missing=[]
 PASS AT-CON-020 横断整合性: missing={}
 PASS AT-CON-021 横断整合性: self-signed certificate is not AATL trusted by default; Acrobat trust depends on explicit local trust configuration
 PASS AT-CON-022 横断整合性: runtime_checks=5 statement=AATL readiness is configuration capability, not proof that a supplied certificate is trusted
@@ -150,7 +155,7 @@ PASS AT-CON-038 横断整合性: present=True
 PASS AT-CON-039 横断整合性: missing=[]
 PASS AT-CON-040 横断整合性: occurrences=0
 PASS AT-CON-041 横断整合性: upload_off=2 sse_off=True
-PASS AT-CON-042 横断整合性: {"production": {"PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_required": true}, "development": {"PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev", "PDFAPP_SESSION_COOKIE_SECURE": false, "tls_required": false}}
+PASS AT-CON-042 横断整合性: {"production": {"PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_required": true}, "development": {"PDFAPP_SESSION_COOKIE_NAME": "pdfapp_session_dev", "PDFAPP_SESSION_COOKIE_SECURE": false, "tls_required": false}, "server_proxy": {"PDFAPP_PUBLIC_BASE_URL": "https://pdf.example.com", "PDFAPP_SESSION_COOKIE_NAME": "__Host-pdfapp_session", "PDFAPP_REVIEWER_COOKIE_NAME": "__Host-pdfapp_reviewer", "PDFAPP_SESSION_COOKIE_SECURE": true, "tls_terminated_upstream": true}}
 PASS AT-CON-043 横断整合性: missing_copy_sources=[] digest_pinned=True python_exact=True nginx_exact=True
 PASS AT-CON-044 横断整合性: missing_data=[] not_read_only=[]
 PASS AT-CON-045 横断整合性: missing=[]
@@ -159,7 +164,7 @@ PASS AT-CON-047 横断整合性: gates=11 invalid=0
 PASS AT-CON-048 横断整合性: gates=11 unique=True invalid=0 catalog_diff=0
 PASS AT-CON-049 横断整合性: version=3.2.0 docs=['consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx'] canonical=consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.docx machine_missing=0 machine_extra=0
 PASS AT-CON-050 横断整合性: fixed_timestamp=True sorted=True fixed_mode=True
-PASS AT-CON-051 横断整合性: manifest_files=150 checksum_files=205 problems=0
+PASS AT-CON-051 横断整合性: manifest_files=126 checksum_files=208 problems=0
 PASS AT-CON-052 横断整合性: rows=68 source=68 unresolved=0 missing_evidence=0
 PASS AT-COMP-001 計算契約/最終ファイルの生バイトSHA-256: dynamic computation rule passed
 PASS AT-COMP-002 計算契約/PDF byte size/page count: dynamic computation rule passed
@@ -183,12 +188,12 @@ PASS AT-COMP-019 計算契約/鍵rotation後の旧区間検証: dynamic computat
 PASS AT-COMP-020 計算契約/expected_sha256 authoritative resolution: dynamic computation rule passed
 PASS AT-COMP-021 計算契約/原本PDF 1-byte完全性改変: dynamic computation rule passed
 PASS AT-COMP-022 計算契約/署名PDF 1-byte改変とmissing表現: dynamic computation rule passed
-PASS AT-COMP-023 計算契約/reviewer token digest: dynamic computation rule passed
+PASS AT-COMP-023 計算契約/reviewer/public-share token domain separation: dynamic computation rule passed
 PASS AT-COMP-024 計算契約/access code Argon2id: dynamic computation rule passed
-PASS AT-COMP-025 計算契約/session/CSRF domain separation: dynamic computation rule passed
+PASS AT-COMP-025 計算契約/session/CSRF deterministic recovery and domain separation: dynamic computation rule passed
 PASS AT-COMP-026 計算契約/session key rotation revoke_all: dynamic computation rule passed
 PASS AT-COMP-027 計算契約/internal password/history Argon2id: dynamic computation rule passed
-PASS AT-COMP-028 計算契約/User-Agent byte-domain hash: dynamic computation rule passed
+PASS AT-COMP-028 計算契約/reviewer・public-share User-Agent byte-domain hash: dynamic computation rule passed
 PASS AT-COMP-029 計算契約/取引先正規化: dynamic computation rule passed
 PASS AT-COMP-030 計算契約/確認者名binding正規化: dynamic computation rule passed
 PASS AT-COMP-031 計算契約/証明書metadata抽出: dynamic computation rule passed
@@ -201,5 +206,5 @@ PASS AT-COMP-037 計算契約/pagination cursor HMAC: dynamic computation rule p
 PASS AT-COMP-038 計算契約/派生API値の固定式: dynamic computation rule passed
 PASS AT-COMP-039 計算契約/job lease排他: dynamic computation rule passed
 PASS AT-COMP-040 計算契約/孤立metadata HMAC secret除去: dynamic computation rule passed
-SUMMARY 159/159 passed
+SUMMARY 164/164 passed
 exit_code=0

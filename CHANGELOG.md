@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 3.2.0 implementation — 2026-07-22
+
+- FastAPIバックエンドを完成させ、文書登録、確認者認証、非同期PDF署名、検索、訂正・削除、Legal Hold、規程管理、監査、各種エクスポートを実装。
+- 管理者・監査者・運用者・確認者向けのレスポンシブWeb UIを追加。
+- OpenAPI準拠の要求検証、CSRF/Origin検査、step-up再認証、ログイン制限、セッション失効、監査イベントを強化。
+- Webから署名秘密鍵を分離し、signer/workerのlease更新、readinessの503応答、自己署名証明書の信頼表示を明確化。
+- Windows Docker Desktop、Linux/Dockge、直接TLS、Cloudflare Tunnel向けのCompose・セットアップ・検証手順を追加。
+- amd64/arm64対応、固定ベースイメージ、runtime/test依存分離、最小権限の秘密ファイル配置へ更新。
+- Python 3.13.14へ更新し、本番イメージからQA専用OSツールを除外して154MBまで縮小。日本語PDF一覧へNoto CJK埋込みを追加。
+- UI、API回帰、Compose、TLS、実署名・監査・エクスポートを含む自動検証を追加。
+- 署名済みPDFの期限付き社外共有URL、匿名プレビュー／ダウンロード、失効、アクセス監査を追加。
+- 別タブ・画面復帰・再ログイン後のCSRF token不一致を、セッション固有tokenの再提供と一回限りの自動復旧で解消。
+
 ## 3.2.0 — 2026-06-25
 
 - 17契約ファイルとschema.sqlを修正前監査し、「入れ物のみで計算ロジック未定義」を40件検出。

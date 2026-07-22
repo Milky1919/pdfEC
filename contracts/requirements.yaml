@@ -1,5 +1,5 @@
 version: 3.2.0
-count: 21
+count: 22
 requirements:
 - id: FR-DOC-001
   title: PDF登録時にrecord_kindを必須とし、電子取引のみ取引情報4項目を必須化する
@@ -20,6 +20,11 @@ requirements:
   title: 全員OK前のみOK取消を許可する
   source: user
   verification: AT-API-045,AT-API-046
+  mandatory: true
+- id: FR-SHARE-001
+  title: 署名済みPDFを有効期限付きの社外共有URLで提供し、一覧表示と失効を行う
+  source: user
+  verification: AT-API-049,AT-API-050,AT-API-051,AT-API-052,AT-API-053
   mandatory: true
 - id: FR-SIG-001
   title: 全員OK時に署名ジョブを一意作成しPDF署名する
@@ -92,12 +97,12 @@ requirements:
   verification: AT-CON-035
   mandatory: true
 - id: PKG-001
-  title: 159件の受入試験（うち40件の計算ロジック動的検知）と全Release Gateを機械判定する
+  title: 164件の受入試験（うち40件の計算ロジック動的検知）と全Release Gateを機械判定する
   source: user
   verification: AT-CON-050,AT-CON-051
   mandatory: true
 - id: QA-001
-  title: 159件の受入試験と全Release Gateを機械判定する
+  title: 164件の受入試験と全Release Gateを機械判定する
   source: user
   verification: AT-CON-052
   mandatory: true

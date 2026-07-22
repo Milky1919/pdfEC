@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse,json,shlex,subprocess,sys
+import argparse
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 import yaml
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
+ if os.name=='nt' and os.environ.get('GATES_IN_CONTAINER')!='1':
+  image=os.environ.get('PDFAPP_TEST_IMAGE','pdfapp-complete-test:3.2.0')
+  command=['docker','run','--rm','--user','0:0','--mount',f'type=bind,source={ROOT},target=/workspace',
+           '-w','/workspace','-e','GATES_IN_CONTAINER=1',image,'python','qa/run_release_gates.py',*sys.argv[1:]]
+  print(f'Windows host detected; running Release Gates in Linux test image {image}',flush=True)
+  try: return subprocess.run(command).returncode
+  except FileNotFoundError:
+   print('Docker CLI not found. Build the test image and run this command from Docker Desktop.',file=sys.stderr)
+   return 2
  ap=argparse.ArgumentParser(); ap.add_argument('--exclude',action='append',default=[]); ap.add_argument('--only',action='append',default=[]); ap.add_argument('--append',action='store_true'); args=ap.parse_args()
  c=yaml.safe_load((ROOT/'contracts/release_gates.yaml').read_text()); results=[]
  for g in c['gates']:

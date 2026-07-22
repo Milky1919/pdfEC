@@ -16,6 +16,12 @@ paths:
       responses:
         '200':
           description: Success
+          headers:
+            X-CSRF-Token:
+              description: セッションに決定的に束縛されたCSRFトークン（43文字base64url、Cookieには保存しない）
+              schema:
+                type: string
+                pattern: ^[A-Za-z0-9_-]{43}$
           content:
             application/json:
               schema:
@@ -155,6 +161,17 @@ paths:
       responses:
         '200':
           description: Success
+          headers:
+            X-CSRF-Token:
+              description: 現在のセッションとinternalコンテキストから再生成したCSRFトークン
+              schema:
+                type: string
+                pattern: ^[A-Za-z0-9_-]{43}$
+            Cache-Control:
+              description: CSRFトークンを含む応答の保存を禁止する
+              schema:
+                type: string
+                const: no-store
           content:
             application/json:
               schema:
@@ -3170,6 +3187,12 @@ paths:
       responses:
         '200':
           description: Success
+          headers:
+            X-CSRF-Token:
+              description: セッションに決定的に束縛されたCSRFトークン（43文字base64url、Cookieには保存しない）
+              schema:
+                type: string
+                pattern: ^[A-Za-z0-9_-]{43}$
           content:
             application/json:
               schema:
@@ -3311,6 +3334,17 @@ paths:
       responses:
         '200':
           description: Success
+          headers:
+            X-CSRF-Token:
+              description: 現在のセッションとreviewerコンテキストから再生成したCSRFトークン
+              schema:
+                type: string
+                pattern: ^[A-Za-z0-9_-]{43}$
+            Cache-Control:
+              description: CSRFトークンを含む応答の保存を禁止する
+              schema:
+                type: string
+                const: no-store
           content:
             application/json:
               schema:
@@ -3843,6 +3877,282 @@ paths:
       - CR-024
       - CR-025
       - CR-030
+  /api/internal/documents/{document_id}/shares:
+    parameters:
+    - name: document_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      operationId: publicShareCreate
+      summary: 署名済みPDFの社外共有URL発行
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '201':
+          description: Created; share_url contains the raw token exactly once in the URL fragment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicShareCreated'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Document not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Document is not signed or the signed artifact failed integrity verification
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid expiration
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicShareCreateRequest'
+    get:
+      operationId: publicSharesList
+      summary: 文書の社外共有URL一覧
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      responses:
+        '200':
+          description: Success; raw tokens and share URLs are never returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicShareList'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Document not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+  /api/internal/documents/{document_id}/shares/{share_id}:
+    delete:
+      operationId: publicShareRevoke
+      summary: 社外共有URL失効
+      tags:
+      - internal
+      x-roles:
+      - SYSTEM_ADMIN
+      - RECORDS_MANAGER
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: share_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Share link not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalSession: []
+  /api/public/share:
+    get:
+      operationId: publicShareMetadataGet
+      summary: 社外共有PDFメタ情報取得
+      tags:
+      - public-share
+      x-roles:
+      - PUBLIC_SHARE
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicShareMetadata'
+        '401':
+          description: Missing or invalid share bearer token
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: Share expired, revoked, or document unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - publicShareBearer: []
+  /api/public/share/pdf:
+    get:
+      operationId: publicSharePdfGet
+      summary: 社外共有PDFのプレビューまたはダウンロード
+      tags:
+      - public-share
+      x-roles:
+      - PUBLIC_SHARE
+      parameters:
+      - name: disposition
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - inline
+          - attachment
+          default: inline
+      - name: Range
+        in: header
+        required: false
+        schema:
+          type: string
+          pattern: ^bytes=[0-9]+-[0-9]*$
+        description: single byte range only
+      - name: If-Range
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Signed PDF with Content-Disposition selected by disposition
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '206':
+          description: Partial signed PDF
+          headers:
+            Accept-Ranges:
+              schema:
+                const: bytes
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes [0-9]+-[0-9]+/[0-9]+$
+            Content-Length:
+              schema:
+                type: integer
+            ETag:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/PdfBinary'
+        '416':
+          description: Range Not Satisfiable
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                pattern: ^bytes \*/[0-9]+$
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid share bearer token
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Signed PDF failed integrity verification
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: Share expired, revoked, or document unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Invalid disposition
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - publicShareBearer: []
 components:
   securitySchemes:
     internalSession:
@@ -3853,11 +4163,164 @@ components:
       type: apiKey
       in: cookie
       name: __Host-pdfapp_reviewer
+    publicShareBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: 43-character base64url public-share token
   schemas:
     EmptyResponse:
       type: object
       additionalProperties: false
       properties: {}
+    PublicShareCreateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+      required:
+      - expires_at
+    PublicShare:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        document_id:
+          type: string
+        content_version_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+        revoked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          x-computation-rule: CR-035
+        revoked_by:
+          type:
+          - string
+          - 'null'
+        status:
+          type: string
+          enum:
+          - active
+          - expired
+          - revoked
+          x-computation-rule: CR-038
+        row_version:
+          type: integer
+          minimum: 1
+          x-computation-rule: CR-036
+      required:
+      - id
+      - document_id
+      - content_version_id
+      - expires_at
+      - created_by
+      - created_at
+      - revoked_at
+      - revoked_by
+      - status
+      - row_version
+    PublicShareCreated:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        document_id:
+          type: string
+        content_version_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+        revoked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          x-computation-rule: CR-035
+        revoked_by:
+          type:
+          - string
+          - 'null'
+        status:
+          type: string
+          enum:
+          - active
+          - expired
+          - revoked
+        row_version:
+          type: integer
+          minimum: 1
+          x-computation-rule: CR-036
+        share_url:
+          type: string
+          format: uri
+          description: Returned once; token is carried only in the URL fragment
+      required:
+      - id
+      - document_id
+      - content_version_id
+      - expires_at
+      - created_by
+      - created_at
+      - revoked_at
+      - revoked_by
+      - status
+      - row_version
+      - share_url
+    PublicShareList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicShare'
+      required:
+      - items
+    PublicShareMetadata:
+      type: object
+      additionalProperties: false
+      properties:
+        document_id:
+          type: string
+        title:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          x-computation-rule: CR-035
+        signed_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          x-computation-rule: CR-001
+      required:
+      - document_id
+      - title
+      - expires_at
+      - signed_sha256
     Error:
       type: object
       additionalProperties: false

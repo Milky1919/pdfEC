@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#14324a">
+  <title>PDF確認 | PDF電子証明</title>
+  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260722-share1">
+  <script src="/static/common.js?v=3.2.0-20260722-share1" defer></script>
+  <script src="/static/reviewer.js?v=3.2.0-20260722-share1" defer></script>
+</head>
+<body class="reviewer-body">
+  <a class="skip-link" href="#reviewer-main">本文へ移動</a>
+  <div id="global-message" class="message-stack" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="reviewer-header">
+    <div class="brand-lockup inverse"><span class="brand-mark" aria-hidden="true">証</span><span>PDF電子証明</span></div>
+    <span class="security-label"><span aria-hidden="true">●</span> 安全な確認ページ</span>
+  </header>
+
+  <main id="reviewer-main">
+    <section id="reviewer-login" class="review-login-layout" aria-labelledby="review-login-heading">
+      <div class="review-intro">
+        <p class="eyebrow">DOCUMENT REVIEW</p>
+        <h1 id="review-login-heading">PDFの内容をご確認ください</h1>
+        <p>お送りしたアクセスコードとお名前を入力します。初回入力のお名前は、この確認枠に記録されます。</p>
+        <ol class="steps">
+          <li><span>1</span><div><strong>ログイン</strong><small>コードとお名前を入力</small></div></li>
+          <li><span>2</span><div><strong>PDFを確認</strong><small>表示された原本を閲覧</small></div></li>
+          <li><span>3</span><div><strong>OKを登録</strong><small>確認の意思を記録</small></div></li>
+        </ol>
+      </div>
+      <section class="auth-card review-auth" aria-label="確認者ログイン">
+        <div id="token-ready" class="token-status ok" hidden><span aria-hidden="true">✓</span><span><strong>確認用URLを認識しました</strong><small>続けてアクセスコードを入力してください。</small></span></div>
+        <div id="token-missing" class="token-status warning" hidden><span aria-hidden="true">!</span><span><strong>確認用URLが不足しています</strong><small>受け取ったURLを省略せずに開き直してください。</small></span></div>
+        <form id="reviewer-login-form" class="stack-form">
+          <label for="reviewer-code">アクセスコード</label>
+          <input id="reviewer-code" name="access_code" autocomplete="one-time-code" inputmode="text" placeholder="XXXX-XXXX-…" required>
+          <label for="reviewer-name">お名前</label>
+          <input id="reviewer-name" name="name" autocomplete="name" maxlength="200" required>
+          <p class="field-help">初回ログイン時に確認者名として記録され、以後は同じお名前が必要です。</p>
+          <button id="reviewer-login-button" class="button primary full" type="submit">PDFを確認する</button>
+        </form>
+        <p id="reviewer-login-error" class="form-error" role="alert" hidden></p>
+      </section>
+    </section>
+
+    <section id="reviewer-workspace" class="review-workspace" aria-labelledby="review-document-heading" hidden>
+      <div class="review-toolbar">
+        <div><p class="eyebrow">REVIEW IN PROGRESS</p><h1 id="review-document-heading">文書の確認</h1></div>
+        <div class="review-toolbar-actions"><button id="review-refresh" class="button secondary" type="button">状態を更新</button><button id="review-logout" class="button quiet" type="button">ログアウト</button></div>
+      </div>
+      <div class="review-meta" aria-label="確認情報">
+        <div><span>確認期限</span><strong id="review-deadline">—</strong></div>
+        <div><span>現在の状態</span><strong id="review-status">未確認</strong></div>
+        <div><span>文書ID</span><strong id="review-document-id" class="mono">—</strong></div>
+      </div>
+      <div class="review-content-grid">
+        <section class="pdf-panel" aria-labelledby="pdf-heading">
+          <div class="panel-heading"><h2 id="pdf-heading">原本PDF</h2><a id="pdf-download" class="button secondary small" href="/api/reviewer/pdf" download>別画面で開く</a></div>
+          <div id="pdf-loading" class="pdf-placeholder"><span class="spinner" aria-hidden="true"></span>PDFを読み込んでいます</div>
+          <iframe id="pdf-frame" class="pdf-frame" title="確認対象の原本PDF" hidden></iframe>
+          <div id="pdf-error" class="empty-state" hidden><strong>PDFを表示できませんでした</strong><span>状態を更新するか、別画面で開いてください。</span></div>
+        </section>
+        <aside class="decision-panel" aria-labelledby="decision-heading">
+          <h2 id="decision-heading">確認結果</h2>
+          <div id="decision-pending">
+            <p>PDFの内容が登録対象と一致していることを確認したら、下のチェックを入れてOKを登録してください。</p>
+            <label class="confirm-check"><input id="confirm-reviewed" type="checkbox"> <span>PDFの全ページを確認しました</span></label>
+            <button id="decision-ok" class="button primary full" type="button" disabled>OKを登録</button>
+            <p class="field-help">登録日時と操作履歴が監査証跡として保存されます。</p>
+          </div>
+          <div id="decision-complete" class="decision-complete" hidden>
+            <span class="success-mark" aria-hidden="true">✓</span>
+            <strong>OKを登録済みです</strong>
+            <p>全員の確認後、組織の証明書でPDFに署名されます。</p>
+            <button id="decision-cancel" class="button secondary full" type="button">OKを取り消す</button>
+          </div>
+          <a id="signed-download" class="button success full" href="/api/reviewer/signed-pdf" download hidden>署名済みPDFをダウンロード</a>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="reviewer-footer"><p>この画面では確認者本人の意思を記録します。PDFへの電子署名は、全員の確認後にシステムが実行します。</p></footer>
+  <noscript><p class="noscript">この確認ページの利用にはJavaScriptを有効にしてください。</p></noscript>
+</body>
+</html>

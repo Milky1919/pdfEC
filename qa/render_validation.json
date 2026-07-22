@@ -16,7 +16,7 @@
       "pdf": "consolidated/PDF確認・電子署名・電子取引保存システム_統合仕様書.pdf",
       "libreoffice_exit": 0,
       "docx_sha256": "732c5d773a1967a6e200a92c848e2d261dd772da773cb0ae15e4239afed9bd37",
-      "pdf_sha256": "7281c8dcb849a142c123def32b8d32d86a8c2b43dd511639a4c8fb9a8b2c52cc",
+      "pdf_sha256": "5a3fb19b723b901b65c645a5ed6898892ac693104568bdadb1ad60a498be21f4",
       "docx_render_pages": 20,
       "stored_pdf_pages": 20,
       "pages": [
@@ -168,7 +168,7 @@
       "pdf": "policies/電子取引データ訂正削除防止事務処理規程.pdf",
       "libreoffice_exit": 0,
       "docx_sha256": "806b01be5dca35a57eed2bb39093648d55ab90cf1cf03820b7f4720f7a6fd303",
-      "pdf_sha256": "9c244765bddce185ac93265a611d11998ef969b0cf1e33a8e980ed8830cd6c39",
+      "pdf_sha256": "c8aa67c6c7d55756105c0bd37e30650bed9b8707ad7929da61e41b77aa22b857",
       "docx_render_pages": 4,
       "stored_pdf_pages": 4,
       "pages": [
@@ -208,7 +208,7 @@
       "pdf": "forms/電子取引データ訂正削除・Legal Hold帳票.pdf",
       "libreoffice_exit": 0,
       "docx_sha256": "f6a596385355e6564554269036ee8694c609a304d247325718b4719dcbbdff0e",
-      "pdf_sha256": "89e4504357c7559e77898286da43c8e2c53d1fe9ea7c87f776ba166e67441b62",
+      "pdf_sha256": "1bf73e72e8be1a80048b888599b0c47db7ad9d4ade83c545c6b690ac13195798",
       "docx_render_pages": 6,
       "stored_pdf_pages": 6,
       "pages": [

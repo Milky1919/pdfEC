@@ -7,7 +7,7 @@
     {
       "check": "manifest",
       "passed": true,
-      "evidence": "manifest_files=150 checksum_files=205 problems=0",
+      "evidence": "manifest_files=126 checksum_files=208 problems=0",
       "details": {
         "problems": []
       }

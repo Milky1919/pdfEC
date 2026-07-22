@@ -2,6 +2,8 @@
 .env
 docker/.env
 docker/runtime/
+runtime/
+tmp/
 *.p12
 *passphrase*
 *_key

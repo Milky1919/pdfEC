@@ -19,6 +19,11 @@ class ContractError(ValueError):
 def lower_sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
+def user_agent_sha256(value:str)->tuple[str,bool]:
+    try: raw=value.encode('latin-1')
+    except UnicodeEncodeError as exc: raise ContractError('USER_AGENT_HASH_ERROR') from exc
+    return lower_sha256(raw[:4096]),len(raw)>4096
+
 def file_sha256(path: Path, chunk: int=1024*1024) -> str:
     h=hashlib.sha256()
     with path.open('rb') as f:
@@ -155,10 +160,21 @@ def integrity_file(path:Path,expected:str):
     return {'expected':expected,'actual':actual,'outcome':'match' if hmac.compare_digest(expected,actual) else 'mismatch','error_code':None}
 
 def token_digest(token,pepper): return hmac.new(pepper,b'PDFAPP-REVIEWER-TOKEN-v1\0'+token.encode(),hashlib.sha256).hexdigest()
+def public_share_token_digest(token,pepper): return hmac.new(pepper,b'PDFAPP-PUBLIC-SHARE-TOKEN-v1\0'+token.encode(),hashlib.sha256).hexdigest()
 def session_digest(token,key,domain='SESSION'):
     return hmac.new(key,(f'PDFAPP-{domain}-v1\0').encode()+token.encode(),hashlib.sha256).hexdigest()
 def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 def b64ud(s): return base64.urlsafe_b64decode(s+'='*((4-len(s)%4)%4))
+
+def csrf_token_for_session(raw_session:str,key:bytes,context:str)->str:
+    if len(key)!=32: raise ContractError('SESSION_KEY_SIZE')
+    if context not in {'internal','reviewer'}: raise ContractError('CSRF_CONTEXT_INVALID')
+    message=b'PDFAPP-CSRF-RECOVERY-v1\0'+context.encode('ascii')+b'\0'+raw_session.encode('utf-8')
+    return b64u(hmac.new(key,message,hashlib.sha256).digest())
+
+def public_share_status(revoked_at:str|None,expires_at:str,now:str)->str:
+    if revoked_at is not None: return 'revoked'
+    return 'expired' if expires_at<=now else 'active'
 
 def safe_artifact_path(root:Path,relative:str):
     if any(p in ('','.','..') for p in Path(relative).parts): raise ContractError('PATH_TRAVERSAL')

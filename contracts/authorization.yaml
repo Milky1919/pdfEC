@@ -1,5 +1,5 @@
 version: 3.2.0
-operation_count: 48
+operation_count: 53
 roles:
 - PUBLIC
 - SYSTEM_ADMIN
@@ -8,6 +8,7 @@ roles:
 - AUDITOR
 - OPERATOR
 - REVIEWER
+- PUBLIC_SHARE
 operations:
 - operationId: internalAuthLogin
   method: POST
@@ -665,3 +666,69 @@ operations:
   step_up: false
   special:
     sse: true
+- operationId: publicShareCreate
+  method: POST
+  path: /api/internal/documents/{document_id}/shares
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 署名済みPDFの社外共有URL発行
+  request: PublicShareCreateRequest
+  response: PublicShareCreated
+  status: '201'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: publicSharesList
+  method: GET
+  path: /api/internal/documents/{document_id}/shares
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 文書の社外共有URL一覧
+  request: null
+  response: PublicShareList
+  status: '200'
+  csrf: false
+  step_up: false
+  special: {}
+- operationId: publicShareRevoke
+  method: DELETE
+  path: /api/internal/documents/{document_id}/shares/{share_id}
+  roles:
+  - SYSTEM_ADMIN
+  - RECORDS_MANAGER
+  summary: 社外共有URL失効
+  request: null
+  response: EmptyResponse
+  status: '204'
+  csrf: true
+  step_up: true
+  special: {}
+- operationId: publicShareMetadataGet
+  method: GET
+  path: /api/public/share
+  roles:
+  - PUBLIC_SHARE
+  summary: 社外共有PDFメタ情報取得
+  request: null
+  response: PublicShareMetadata
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    bearer: publicShareBearer
+- operationId: publicSharePdfGet
+  method: GET
+  path: /api/public/share/pdf
+  roles:
+  - PUBLIC_SHARE
+  summary: 社外共有PDFのプレビューまたはダウンロード
+  request: null
+  response: PdfBinary
+  status: '200'
+  csrf: false
+  step_up: false
+  special:
+    bearer: publicShareBearer
+    range: true

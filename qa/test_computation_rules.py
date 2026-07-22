@@ -94,20 +94,20 @@ def t022():
  with tempfile.TemporaryDirectory() as td:
   p=Path(td)/'signed.pdf'; p.write_bytes(b'SIGNED'); exp=file_sha256(p); b=bytearray(p.read_bytes()); b[0]^=1; p.write_bytes(b); r=integrity_file(p,exp); missing=integrity_file(Path(td)/'none',exp); assert r['outcome']=='mismatch' and missing['outcome']=='missing' and missing['actual'] is None; return {'signed_outcome':r['outcome'],'missing_actual':missing['actual'],'missing_error':missing['error_code']}
 def t023():
- raw=bytes(range(32)); tok=b64u(raw); d=token_digest(tok,b'P'*32); assert len(tok)==43 and d!=token_digest(tok,b'Q'*32); return {'token_length':43,'digest':d,'wrong_pepper_mismatch':True}
+ raw=bytes(range(32));tok=b64u(raw);reviewer=token_digest(tok,b'P'*32);share=public_share_token_digest(tok,b'P'*32);wrong=public_share_token_digest(tok,b'Q'*32);assert len(tok)==43 and reviewer!=share and share!=wrong;return {'token_length':43,'reviewer_digest':reviewer,'public_share_digest':share,'domains_separated':True,'wrong_pepper_mismatch':True}
 def t024():
  raw=b'1'*20; code=base64.b32encode(raw).decode().rstrip('='); display='-'.join(code[i:i+4] for i in range(0,32,4)); ph=PasswordHasher(time_cost=3,memory_cost=65536,parallelism=1,hash_len=32,salt_len=16,type=Type.ID); h=ph.hash(code); assert ph.verify(h,code); bad=False
  try:ph.verify(h,'A'*32)
  except Exception:bad=True
  assert bad and len(display)==39; return {'display':display,'phc_prefix':h.split('$')[1:4],'wrong_code_rejected':bad}
 def t025():
- key=b'S'*32;tok=b64u(b'T'*32); a=session_digest(tok,key,'SESSION');b=session_digest(tok,key,'CSRF'); assert a!=b; return {'session_digest':a,'csrf_digest':b,'domain_separated':True}
+ key=b'S'*32;tok=b64u(b'T'*32); internal=csrf_token_for_session(tok,key,'internal'); repeated=csrf_token_for_session(tok,key,'internal'); reviewer=csrf_token_for_session(tok,key,'reviewer'); a=session_digest(tok,key,'SESSION');b=session_digest(internal,key,'CSRF'); assert len(internal)==43 and internal==repeated and internal!=reviewer and internal!=csrf_token_for_session(tok,b'K'*32,'internal') and a!=b; return {'session_digest':a,'csrf_digest':b,'csrf_length':len(internal),'deterministic':internal==repeated,'context_bound':internal!=reviewer,'domain_separated':True}
 def t026():
  tok=b64u(b'T'*32); old=session_digest(tok,b'A'*32); new=session_digest(tok,b'B'*32); sessions=[{'revoked_at':None}]; now='2026-06-25T00:00:00.000000Z'; [x.update(revoked_at=now) for x in sessions]; assert old!=new and all(x['revoked_at'] for x in sessions); return {'old_digest_matches_new_key':False,'old_revoked':True}
 def t027():
  ph=PasswordHasher(time_cost=3,memory_cost=131072,parallelism=1,hash_len=32,salt_len=16,type=Type.ID); h=ph.hash('correct horse battery'); assert ph.verify(h,'correct horse battery'); reused=ph.verify(h,'correct horse battery'); return {'algorithm':'argon2id','current_verified':True,'history_reuse_detected':reused}
 def t028():
- b=('A'*5000).encode('latin1'); h=lower_sha256(b[:4096]); assert h!=lower_sha256(b); return {'hashed_bytes':4096,'sha256':h,'truncated':True}
+ fixture='AÿB';exact,short_truncated=user_agent_sha256(fixture);long_digest,long_truncated=user_agent_sha256('A'*5000);assert exact==lower_sha256(b'A\xffB') and not short_truncated and long_digest==lower_sha256(b'A'*4096) and long_digest!=lower_sha256(b'A'*5000) and long_truncated;return {'hashed_bytes':4096,'sha256':long_digest,'latin1_round_trip':True,'reviewer_public_share_same_function':True,'truncated':True}
 def t029():
  a=normalize_counterparty('  ＡＣＭＥ\u3000Corp  '); assert a=='acme corp' and normalize_counterparty(a)==a; return {'normalized':a,'idempotent':True}
 def t030():
@@ -150,9 +150,9 @@ def t038():
  c.execute("UPDATE documents SET current_content_version_id='c1',row_version=row_version+1 WHERE id='d1' AND row_version=1")
  for i in range(1,4): c.execute("INSERT INTO reviewer_slots(id,content_version_id,slot_no,token_digest,access_code_hash) VALUES(?,?,?,?,?)",(f'r{i}','c1',i,f'{i:064x}','argon'))
  stored=c.execute("SELECT reviewer_count FROM documents WHERE id='d1'").fetchone()[0];actual=c.execute("SELECT COUNT(*) FROM reviewer_slots WHERE content_version_id='c1'").fetchone()[0]
- has_changes=True;legal=True;quorum=2;policy=True;signed=True;ready=all([True,True,True,True,30<=60])
- assert stored==actual==3 and all([has_changes,legal,quorum==2,policy,signed,ready])
- return {'reviewer_count_stored':stored,'reviewer_slots_count':actual,'has_changes':has_changes,'legal_hold_active':legal,'approval_quorum':quorum,'policy_active':policy,'signed_available':signed,'readiness':'ready'}
+ has_changes=True;legal=True;quorum=2;policy=True;signed=True;ready=all([True,True,True,True,30<=60]);active=public_share_status(None,'2026-06-25T00:01:00.000000Z',ts);expired=public_share_status(None,ts,ts);revoked=public_share_status(ts,'2026-06-25T00:01:00.000000Z',ts)
+ assert stored==actual==3 and all([has_changes,legal,quorum==2,policy,signed,ready]) and (active,expired,revoked)==('active','expired','revoked')
+ return {'reviewer_count_stored':stored,'reviewer_slots_count':actual,'has_changes':has_changes,'legal_hold_active':legal,'approval_quorum':quorum,'policy_active':policy,'signed_available':signed,'readiness':'ready','share_status_active':active,'share_status_expired':expired,'share_status_revoked':revoked}
 def t039():
  c=sqlite3.connect(':memory:');c.execute("CREATE TABLE jobs(id TEXT PRIMARY KEY,state TEXT,attempts INTEGER,lease_owner TEXT,lease_expires_at TEXT,heartbeat_at TEXT,created_at TEXT,row_version INTEGER)");c.execute("INSERT INTO jobs VALUES('j1','queued',0,NULL,NULL,NULL,'2026-06-25T00:00:00.000000Z',1)");now='2026-06-25T00:01:00.000000Z';exp='2026-06-25T00:02:00.000000Z';r1=c.execute("UPDATE jobs SET state='running',attempts=attempts+1,lease_owner='w1',lease_expires_at=?,heartbeat_at=?,row_version=row_version+1 WHERE id='j1' AND row_version=1 AND (state='queued' OR (state='running' AND lease_expires_at<?))",(exp,now,now));r2=c.execute("UPDATE jobs SET lease_owner='w2' WHERE id='j1' AND row_version=1 AND (state='queued' OR lease_expires_at<?)",(now,));row=c.execute("SELECT attempts,lease_owner,row_version FROM jobs").fetchone();assert r1.rowcount==1 and r2.rowcount==0 and row==(1,'w1',2);return {'first_owner':'w1','second_owner_rows':0,'attempts':1,'row_version':2}
 def t040():

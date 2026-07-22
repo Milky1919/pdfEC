@@ -10,6 +10,9 @@ application_variables:
   PDFAPP_TIMEZONE:
     default: Asia/Tokyo
     type: iana_timezone
+  PDFAPP_PUBLIC_BASE_URL:
+    default: http://localhost:8080
+    type: absolute_http_url
   PDFAPP_DATABASE_URL:
     default: sqlite:////data/db/pdfapp.sqlite3
   PDFAPP_DATA_ROOT:
@@ -35,8 +38,36 @@ application_variables:
     - EXTERNAL_PKCS12_AATL_READY
   PDFAPP_SESSION_COOKIE_NAME:
     default: __Host-pdfapp_session
+  PDFAPP_REVIEWER_COOKIE_NAME:
+    default: __Host-pdfapp_reviewer
   PDFAPP_SESSION_COOKIE_SECURE:
     default: true
+    type: boolean
+  PDFAPP_TRUST_PROXY_HEADERS:
+    default: true
+    type: boolean
+  PDFAPP_FORWARDED_ALLOW_IPS:
+    default: 127.0.0.1
+    services:
+    - web
+  PDFAPP_INLINE_JOBS:
+    default: false
+    type: boolean
+    services:
+    - web
+  PDFAPP_LOG_LEVEL:
+    default: info
+    enum:
+    - critical
+    - error
+    - warning
+    - info
+    - debug
+    - trace
+    services:
+    - web
+  PDFAPP_DEV_SEED_USERS:
+    default: false
     type: boolean
   PDFAPP_AUDIT_HMAC_KEYRING_DIR:
     default: /run/secrets/audit_hmac_keyring
@@ -88,8 +119,10 @@ application_variables:
     enum:
     - revoke_all
 compose_host_variables:
+  HOST_BIND_ADDRESS:
+    default: 127.0.0.1
   HOST_HTTP_PORT:
-    default: 80
+    default: 8080
   HOST_HTTPS_PORT:
     default: 443
   HOST_DATA_DIR:
@@ -99,7 +132,9 @@ compose_host_variables:
   HOST_TLS_DIR:
     default: ./runtime/tls
   HOST_IMAGE_TAG:
-    default: pdfapp-seed:3.2.0
+    default: pdfapp-complete:3.2.0
+  NGINX_CONFIG_FILE:
+    default: ./nginx/nginx.dev.conf
 profiles:
   production:
     PDFAPP_SESSION_COOKIE_NAME: __Host-pdfapp_session
@@ -109,6 +144,12 @@ profiles:
     PDFAPP_SESSION_COOKIE_NAME: pdfapp_session_dev
     PDFAPP_SESSION_COOKIE_SECURE: false
     tls_required: false
+  server_proxy:
+    PDFAPP_PUBLIC_BASE_URL: https://pdf.example.com
+    PDFAPP_SESSION_COOKIE_NAME: __Host-pdfapp_session
+    PDFAPP_REVIEWER_COOKIE_NAME: __Host-pdfapp_reviewer
+    PDFAPP_SESSION_COOKIE_SECURE: true
+    tls_terminated_upstream: true
 secret_material_formats:
   audit_hmac_keyring:
     file_name: <key_id>.key

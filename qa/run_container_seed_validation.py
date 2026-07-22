@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.request
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
 from pathlib import Path
 import yaml
 ROOT=Path(__file__).resolve().parents[1]
@@ -45,7 +54,12 @@ def main():
                 except PermissionError: pass
             def demote():
                 os.setgid(10001); os.setuid(10001); os.setsid()
-            proc=subprocess.Popen([sys.executable,'-m','app.main'],cwd=appdir,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,preexec_fn=demote)
+            child_env={k:v for k,v in os.environ.items() if not k.startswith('PDFAPP_')}
+            child_env.update({'PDFAPP_ENV':'test','PDFAPP_PUBLIC_BASE_URL':'http://localhost:8000',
+                              'PDFAPP_DATA_ROOT':str(td/'data'),'PDFAPP_SESSION_COOKIE_NAME':'pdfapp_session_test',
+                              'PDFAPP_REVIEWER_COOKIE_NAME':'pdfapp_reviewer_test','PDFAPP_SESSION_COOKIE_SECURE':'false'})
+            proc=subprocess.Popen([sys.executable,'-m','app.main'],cwd=appdir,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                  text=True,preexec_fn=demote,env=child_env)
             live_status,live=wait_json('http://127.0.0.1:8000/health/live')
             ready_status,ready=wait_json('http://127.0.0.1:8000/health/ready')
             uid_line=next((x for x in Path(f'/proc/{proc.pid}/status').read_text().splitlines() if x.startswith('Uid:')),'')

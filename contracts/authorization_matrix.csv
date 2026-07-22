@@ -47,3 +47,8 @@ reviewerDecisionPut,PUT,/api/reviewer/decision,REVIEWER,True,False
 reviewerDecisionDelete,DELETE,/api/reviewer/decision,REVIEWER,True,False
 reviewerSignedPdfGet,GET,/api/reviewer/signed-pdf,REVIEWER,False,False
 reviewerEventsGet,GET,/api/reviewer/events,REVIEWER,False,False
+publicShareCreate,POST,/api/internal/documents/{document_id}/shares,SYSTEM_ADMIN|RECORDS_MANAGER,True,True
+publicSharesList,GET,/api/internal/documents/{document_id}/shares,SYSTEM_ADMIN|RECORDS_MANAGER,False,False
+publicShareRevoke,DELETE,/api/internal/documents/{document_id}/shares/{share_id},SYSTEM_ADMIN|RECORDS_MANAGER,True,True
+publicShareMetadataGet,GET,/api/public/share,PUBLIC_SHARE,False,False
+publicSharePdfGet,GET,/api/public/share/pdf,PUBLIC_SHARE,False,False

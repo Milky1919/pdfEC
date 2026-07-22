@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1.7
+ARG RUNTIME_IMAGE=pdfapp-complete:3.2.0
+FROM ${RUNTIME_IMAGE}
+USER 0:0
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+    bash \
+    fonts-crosextra-carlito \
+    fonts-unfonts-core \
+    libreoffice-writer \
+    nginx \
+    openssl \
+    sqlite3 \
+ && rm -rf /var/lib/apt/lists/*
+COPY seed_app/requirements.dev.lock /app/requirements.dev.lock
+RUN pip install --no-cache-dir -r /app/requirements.dev.lock
+USER 10001:10001

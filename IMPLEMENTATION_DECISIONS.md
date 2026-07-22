@@ -25,7 +25,10 @@
 
 | ID | 決定 | 根拠・影響 | 契約／試験 |
 |---|---|---|---|
-| PROD-DEC-001 | Docker Compose の `web` サービスにも署名 PKCS#12 を読み取り専用で追加マウントし、全員OK時の同期署名を `web` 内で完了する | 正本 compose の `signer` は network none で、OpenAPI の同期レビュー完了から署名済みPDF取得までを外部キューなしに検証するため。署名秘密は引き続き `/run/secrets` からのみ読む | FR-SIG-001, OPS-001 |
-| PROD-DEC-002 | ローカル自己試験用の初期ユーザーは bootstrap password file がある場合だけそれを `admin` に適用し、補助ロールユーザーは固定の試験用パスワードで初期化する | 正本に初期ユーザー投入 API/形式が定義されていないため、受入フローを無人実行する最小 seed とする。機密運用値ではなく、実行証跡用のローカル試験値 | SEC-001, PKG-001 |
+| PROD-DEC-001 | 署名PKCS#12はnetwork noneの`signer`だけへマウントし、`web`はlease付き署名ジョブを投入する | 公開面を持つWebから秘密鍵を分離する。署名結果と証明書ロード状態は共有DB・データ領域とheartbeatを介して受け渡し、readinessにも反映する | FR-SIG-001, OPS-001 |
+| PROD-DEC-002 | 固定の本番ユーザー／パスワードは作らず、隔離bootstrap profileで初期管理者だけを冪等作成する。自己試験ユーザーは実行ごとにランダム生成する | 配布物やDBへ既知資格情報を残さず、自動試験の再現性も維持する | SEC-001, PKG-001 |
 | PROD-DEC-003 | 仕様パックの seed smoke test 互換のため、`/health/ready` は `/data` と必須秘密が無い単体実行時だけ `product_complete:false` を返す | 仕様パック Release Gate は seed 単体 smoke を保持しており、完成製品 Compose 実行時は `/api/internal/health/ready` と `/health/ready` の双方で ready を返す | GATE-01-INVENTORY, CR-038 |
-| PROD-DEC-004 | 統合仕様書PDFは、正本DOCXを変更せずLibreOffice 25.2.3.2で再生成した表示用派生物へ更新する | README と DOCUMENT_CONTROL は DOCX を human canonical、同名PDFを generated/rendered derivative と定義している。元PDFもLibreOffice 25.2.3.2生成であり、同エンジン再生成により正本DOCX・契約・試験・Gateを緩和せずレンダー検証の決定性を回復する | DOCUMENT_CONTROL generated_derivatives, GATE-08-RENDER |
+| PROD-DEC-004 | 正本DOCXを変更せず、固定したテスト用イメージのDebian Bookworm版LibreOffice 7.4.7.2から3冊の表示用PDFを再生成する | README と DOCUMENT_CONTROL は DOCX を human canonical、同名PDFを generated/rendered derivative と定義している。ホスト固有のOffice環境を使わず、正本DOCX・契約・試験・Gateを緩和せずレンダー検証の再現性を確保する | DOCUMENT_CONTROL generated_derivatives, GATE-08-RENDER |
+| PROD-DEC-005 | 本番はPython 3.13.14、実行依存、Noto CJKフォントだけの最小イメージとし、LibreOffice、Nginx CLI、SQLite CLI、pytest、Ruff等はテスト用イメージへ分離する | 本番イメージを338MB/432 packageから154MB/185 packageへ削減し、Docker ScoutのCritical/Highを22件から修正版なしのPerl 3件へ限定する | Dockerfile, Dockerfile.test, vulnerability-scan.json |
+| PROD-DEC-006 | 署名済みPDFの社外共有は、平文tokenをURL fragmentで一度だけ発行し、DBにはdomain-separated HMAC digestのみを保存する | tokenをHTTP access log・Referer・DBから排除しつつ、アカウント不要の期限付き閲覧・DL、失効、監査を実現する | FR-SHARE-001, CR-023, AT-API-049〜053 |
+| PROD-DEC-007 | CSRF tokenはHttpOnly session tokenとinternal/reviewer contextからHMACで決定的に導出し、有効なsession GETで同一tokenを再提供する | Cookieとtab固有sessionStorageのずれをログイン要求にせず復旧し、context跨ぎと無制限再送を防ぐ | SEC-001, CR-025, test_csrf_recovery.py |

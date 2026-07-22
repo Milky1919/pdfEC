@@ -1,143 +1,157 @@
-name: pdfec
+name: pdfapp
 
-x-pdfapp-env: &pdfapp_env
+x-pdfapp-environment: &pdfapp-environment
   PDFAPP_ENV: ${PDFAPP_ENV:-production}
   PDFAPP_TIMEZONE: ${PDFAPP_TIMEZONE:-Asia/Tokyo}
+  PDFAPP_PUBLIC_BASE_URL: ${PDFAPP_PUBLIC_BASE_URL:-http://localhost:8080}
   PDFAPP_DATABASE_URL: ${PDFAPP_DATABASE_URL:-sqlite:////data/db/pdfapp.sqlite3}
-  PDFAPP_DATA_ROOT: ${PDFAPP_DATA_ROOT:-/data}
+  PDFAPP_DATA_ROOT: /data
   PDFAPP_MAX_PDF_BYTES: ${PDFAPP_MAX_PDF_BYTES:-104857600}
   PDFAPP_MAX_REQUEST_BYTES: ${PDFAPP_MAX_REQUEST_BYTES:-115343360}
   PDFAPP_MAX_PDF_PAGES: ${PDFAPP_MAX_PDF_PAGES:-1000}
   PDFAPP_MAX_REVIEWERS: ${PDFAPP_MAX_REVIEWERS:-100}
   PDFAPP_SIGNING_TRUST_MODE: ${PDFAPP_SIGNING_TRUST_MODE:-SELF_SIGNED_ACROBAT_COMPAT}
   PDFAPP_SESSION_COOKIE_NAME: ${PDFAPP_SESSION_COOKIE_NAME:-__Host-pdfapp_session}
+  PDFAPP_REVIEWER_COOKIE_NAME: ${PDFAPP_REVIEWER_COOKIE_NAME:-__Host-pdfapp_reviewer}
   PDFAPP_SESSION_COOKIE_SECURE: ${PDFAPP_SESSION_COOKIE_SECURE:-true}
-  PDFAPP_AUDIT_HMAC_KEYRING_DIR: ${PDFAPP_AUDIT_HMAC_KEYRING_DIR:-/run/secrets/audit_hmac_keyring}
-  PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE: ${PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE:-/run/secrets/audit_active_key_id}
-  PDFAPP_SESSION_HMAC_KEY_FILE: ${PDFAPP_SESSION_HMAC_KEY_FILE:-/run/secrets/session_hmac_key}
-  PDFAPP_TOKEN_PEPPER_FILE: ${PDFAPP_TOKEN_PEPPER_FILE:-/run/secrets/token_pepper}
-  PDFAPP_SIGNING_PKCS12_FILE: ${PDFAPP_SIGNING_PKCS12_FILE:-/run/secrets/signing.p12}
-  PDFAPP_SIGNING_PASSPHRASE_FILE: ${PDFAPP_SIGNING_PASSPHRASE_FILE:-/run/secrets/signing_passphrase}
-  PDFAPP_BOOTSTRAP_USERNAME: ${PDFAPP_BOOTSTRAP_USERNAME:-admin}
-  PDFAPP_BOOTSTRAP_PASSWORD_FILE: ${PDFAPP_BOOTSTRAP_PASSWORD_FILE:-/run/secrets/bootstrap_admin_password}
+  PDFAPP_TRUST_PROXY_HEADERS: ${PDFAPP_TRUST_PROXY_HEADERS:-true}
+  PDFAPP_DEV_SEED_USERS: "false"
+  PDFAPP_AUDIT_HMAC_KEYRING_DIR: /run/secrets/audit_hmac_keyring
+  PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE: /run/secrets/audit_active_key_id
+  PDFAPP_SESSION_HMAC_KEY_FILE: /run/secrets/session_hmac_key
+  PDFAPP_TOKEN_PEPPER_FILE: /run/secrets/token_pepper
   PDFAPP_SESSION_KEY_ROTATION_MODE: ${PDFAPP_SESSION_KEY_ROTATION_MODE:-revoke_all}
+
+x-runtime-common: &runtime-common
+  image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
+  restart: unless-stopped
+  user: "10001:10001"
+  read_only: true
+  tmpfs: [/tmp]
+  environment: *pdfapp-environment
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
 
 services:
   proxy:
     image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
-    user: 101:101
     restart: unless-stopped
+    user: "101:101"
     ports:
-      - "${HOST_HTTP_PORT:-127.0.0.1:23817}:8080"
-      - "${HOST_HTTPS_PORT:-127.0.0.1:23818}:8443"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_HTTP_PORT:-8080}:8080"
     read_only: true
     tmpfs:
       - /var/cache/nginx:uid=101,gid=101,mode=0755
       - /var/run:uid=101,gid=101,mode=0755
       - /tmp:uid=101,gid=101,mode=1777
     volumes:
-      - ./docker/nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
-      - ${HOST_TLS_DIR:-./docker/runtime/tls}/tls.crt:/run/tls/tls.crt:ro
-      - ${HOST_TLS_DIR:-./docker/runtime/tls}/tls.key:/run/tls/tls.key:ro
+      - ./docker/nginx/nginx.dev.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - web
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
   web:
+    <<: *runtime-common
+    environment:
+      <<: *pdfapp-environment
+      PDFAPP_FORWARDED_ALLOW_IPS: ${PDFAPP_FORWARDED_ALLOW_IPS:-*}
+      PDFAPP_INLINE_JOBS: ${PDFAPP_INLINE_JOBS:-false}
+      PDFAPP_LOG_LEVEL: ${PDFAPP_LOG_LEVEL:-info}
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
-    restart: unless-stopped
-    ports:
-      - "${HOST_WEB_PORT:-127.0.0.1:23819}:8000"
-    user: 10001:10001
-    read_only: true
-    tmpfs:
-      - /tmp
-    environment: *pdfapp_env
     volumes:
-      - ${HOST_DATA_DIR:-./docker/runtime/data}:/data
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/session_hmac_key:/run/secrets/session_hmac_key:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/token_pepper:/run/secrets/token_pepper:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/bootstrap_admin_password:/run/secrets/bootstrap_admin_password:ro
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+      - ${HOST_DATA_DIR:-./runtime/data}:/data
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/session_hmac_key:/run/secrets/session_hmac_key:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/token_pepper:/run/secrets/token_pepper:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
 
   signer:
-    image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
-    command:
-      - python
-      - -m
-      - app.main
-      - signer
-    restart: unless-stopped
-    user: 10001:10001
+    <<: *runtime-common
+    command: ["python", "-m", "app.main", "signer"]
     network_mode: none
-    read_only: true
-    tmpfs:
-      - /tmp
-    environment: *pdfapp_env
+    environment:
+      <<: *pdfapp-environment
+      PDFAPP_SIGNING_PKCS12_FILE: /run/secrets/signing.p12
+      PDFAPP_SIGNING_PASSPHRASE_FILE: /run/secrets/signing_passphrase
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
     volumes:
-      - ${HOST_DATA_DIR:-./docker/runtime/data}:/data
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+      - ${HOST_DATA_DIR:-./runtime/data}:/data
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
 
   worker:
-    image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
-    command:
-      - python
-      - -m
-      - app.main
-      - worker
-    restart: unless-stopped
-    user: 10001:10001
+    <<: *runtime-common
+    command: ["python", "-m", "app.main", "worker"]
     network_mode: none
-    read_only: true
-    tmpfs:
-      - /tmp
-    environment: *pdfapp_env
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
     volumes:
-      - ${HOST_DATA_DIR:-./docker/runtime/data}:/data
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+      - ${HOST_DATA_DIR:-./runtime/data}:/data
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+
+  bootstrap:
+    image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
+    profiles: ["bootstrap"]
+    user: "10001:10001"
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      PDFAPP_ENV: ${PDFAPP_ENV:-production}
+      PDFAPP_DATABASE_URL: ${PDFAPP_DATABASE_URL:-sqlite:////data/db/pdfapp.sqlite3}
+      PDFAPP_DATA_ROOT: /data
+      PDFAPP_AUDIT_HMAC_KEYRING_DIR: /run/secrets/audit_hmac_keyring
+      PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE: /run/secrets/audit_active_key_id
+      PDFAPP_BOOTSTRAP_USERNAME: ${PDFAPP_BOOTSTRAP_USERNAME:-admin}
+      PDFAPP_BOOTSTRAP_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
+      PDFAPP_DEV_SEED_USERS: "false"
+    volumes:
+      - ${HOST_DATA_DIR:-./runtime/data}:/data
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/bootstrap_admin_password:/run/secrets/bootstrap_admin_password:ro
+    command: ["python", "-m", "app.main", "bootstrap"]
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
-    command:
-      - tunnel
-      - --no-autoupdate
-      - run
-      - --token-file
-      - /run/secrets/cloudflared_token
+    image: cloudflare/cloudflared:latest@sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/cloudflared_token"]
     restart: unless-stopped
+    user: "10001:10001"
     read_only: true
-    tmpfs:
-      - /tmp
+    tmpfs: [/tmp]
     volumes:
-      - ${HOST_SECRET_DIR:-./docker/runtime/secrets}/cloudflared_token:/run/secrets/cloudflared_token:ro
+      - ${HOST_SECRET_DIR:-./runtime/secrets}/cloudflared_token:/run/secrets/cloudflared_token:ro
     depends_on:
-      - proxy
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+      proxy:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

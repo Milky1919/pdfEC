@@ -1,94 +1,184 @@
 name: pdfapp
+
+x-pdfapp-environment: &pdfapp-environment
+  PDFAPP_ENV: ${PDFAPP_ENV:-development}
+  PDFAPP_TIMEZONE: ${PDFAPP_TIMEZONE:-Asia/Tokyo}
+  PDFAPP_PUBLIC_BASE_URL: ${PDFAPP_PUBLIC_BASE_URL:-http://localhost:8080}
+  PDFAPP_DATABASE_URL: ${PDFAPP_DATABASE_URL:-sqlite:////data/db/pdfapp.sqlite3}
+  PDFAPP_DATA_ROOT: ${PDFAPP_DATA_ROOT:-/data}
+  PDFAPP_MAX_PDF_BYTES: ${PDFAPP_MAX_PDF_BYTES:-104857600}
+  PDFAPP_MAX_REQUEST_BYTES: ${PDFAPP_MAX_REQUEST_BYTES:-115343360}
+  PDFAPP_MAX_PDF_PAGES: ${PDFAPP_MAX_PDF_PAGES:-1000}
+  PDFAPP_MAX_REVIEWERS: ${PDFAPP_MAX_REVIEWERS:-100}
+  PDFAPP_SIGNING_TRUST_MODE: ${PDFAPP_SIGNING_TRUST_MODE:-SELF_SIGNED_ACROBAT_COMPAT}
+  PDFAPP_SESSION_COOKIE_NAME: ${PDFAPP_SESSION_COOKIE_NAME:-pdfapp_session}
+  PDFAPP_REVIEWER_COOKIE_NAME: ${PDFAPP_REVIEWER_COOKIE_NAME:-pdfapp_reviewer}
+  PDFAPP_SESSION_COOKIE_SECURE: ${PDFAPP_SESSION_COOKIE_SECURE:-false}
+  PDFAPP_TRUST_PROXY_HEADERS: ${PDFAPP_TRUST_PROXY_HEADERS:-true}
+  PDFAPP_DEV_SEED_USERS: ${PDFAPP_DEV_SEED_USERS:-false}
+  PDFAPP_AUDIT_HMAC_KEYRING_DIR: /run/secrets/audit_hmac_keyring
+  PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE: /run/secrets/audit_active_key_id
+  PDFAPP_SESSION_HMAC_KEY_FILE: /run/secrets/session_hmac_key
+  PDFAPP_TOKEN_PEPPER_FILE: /run/secrets/token_pepper
+  PDFAPP_SESSION_KEY_ROTATION_MODE: ${PDFAPP_SESSION_KEY_ROTATION_MODE:-revoke_all}
+
+x-runtime-common: &runtime-common
+  image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
+  restart: unless-stopped
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  environment: *pdfapp-environment
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
 services:
   proxy:
     image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
-    user: 101:101
+    restart: unless-stopped
+    user: "101:101"
     ports:
-    - ${HOST_HTTP_PORT:-80}:8080
-    - ${HOST_HTTPS_PORT:-443}:8443
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_HTTP_PORT:-8080}:8080"
     read_only: true
     tmpfs:
-    - /var/cache/nginx:uid=101,gid=101,mode=0755
-    - /var/run:uid=101,gid=101,mode=0755
-    - /tmp:uid=101,gid=101,mode=1777
+      - /var/cache/nginx:uid=101,gid=101,mode=0755
+      - /var/run:uid=101,gid=101,mode=0755
+      - /tmp:uid=101,gid=101,mode=1777
     volumes:
-    - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
-    - ${HOST_TLS_DIR:-./runtime/tls}/tls.crt:/run/tls/tls.crt:ro
-    - ${HOST_TLS_DIR:-./runtime/tls}/tls.key:/run/tls/tls.key:ro
+      - type: bind
+        source: ${NGINX_CONFIG_FILE:-./nginx/nginx.dev.conf}
+        target: /etc/nginx/nginx.conf
+        read_only: true
     depends_on:
-    - web
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     cap_drop:
-    - ALL
+      - ALL
     security_opt:
-    - no-new-privileges:true
+      - no-new-privileges:true
+
   web:
+    <<: *runtime-common
+    environment:
+      <<: *pdfapp-environment
+      PDFAPP_FORWARDED_ALLOW_IPS: ${PDFAPP_FORWARDED_ALLOW_IPS:-*}
+      PDFAPP_INLINE_JOBS: ${PDFAPP_INLINE_JOBS:-false}
+      PDFAPP_LOG_LEVEL: ${PDFAPP_LOG_LEVEL:-info}
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
-    ports:
-    - ${HOST_WEB_PORT:-8000}:8000
-    user: 10001:10001
-    read_only: true
-    tmpfs:
-    - /tmp
-    env_file:
-    - .env
     volumes:
-    - ${HOST_DATA_DIR:-./runtime/data}:/data
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/session_hmac_key:/run/secrets/session_hmac_key:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/token_pepper:/run/secrets/token_pepper:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
-    cap_drop:
-    - ALL
-    security_opt:
-    - no-new-privileges:true
+      - type: bind
+        source: ${HOST_DATA_DIR:-./runtime/data}
+        target: /data
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring
+        target: /run/secrets/audit_hmac_keyring
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id
+        target: /run/secrets/audit_active_key_id
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/session_hmac_key
+        target: /run/secrets/session_hmac_key
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/token_pepper
+        target: /run/secrets/token_pepper
+        read_only: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
   signer:
-    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
-    command:
-    - python
-    - -m
-    - app.main
-    - signer
-    user: 10001:10001
+    <<: *runtime-common
+    command: ["python", "-m", "app.main", "signer"]
     network_mode: none
-    read_only: true
-    tmpfs:
-    - /tmp
-    env_file:
-    - .env
+    environment:
+      <<: *pdfapp-environment
+      PDFAPP_SIGNING_PKCS12_FILE: /run/secrets/signing.p12
+      PDFAPP_SIGNING_PASSPHRASE_FILE: /run/secrets/signing_passphrase
+    # The shared image healthcheck targets the HTTP process.  Agent liveness is
+    # measured by /health/ready from its persisted heartbeat instead.
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
     volumes:
-    - ${HOST_DATA_DIR:-./runtime/data}:/data
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing.p12:/run/secrets/signing.p12:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/signing_passphrase:/run/secrets/signing_passphrase:ro
-    cap_drop:
-    - ALL
-    security_opt:
-    - no-new-privileges:true
+      - type: bind
+        source: ${HOST_DATA_DIR:-./runtime/data}
+        target: /data
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring
+        target: /run/secrets/audit_hmac_keyring
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id
+        target: /run/secrets/audit_active_key_id
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/signing.p12
+        target: /run/secrets/signing.p12
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/signing_passphrase
+        target: /run/secrets/signing_passphrase
+        read_only: true
+
   worker:
-    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
-    command:
-    - python
-    - -m
-    - app.main
-    - worker
-    user: 10001:10001
+    <<: *runtime-common
+    command: ["python", "-m", "app.main", "worker"]
     network_mode: none
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${HOST_DATA_DIR:-./runtime/data}
+        target: /data
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring
+        target: /run/secrets/audit_hmac_keyring
+        read_only: true
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id
+        target: /run/secrets/audit_active_key_id
+        read_only: true
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest@sha256:4f6655284ab3d252b7f28fedb19fe6c8fc82ee5b1295c20ac74d475e5398a52d
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/cloudflared_token"]
+    restart: unless-stopped
+    user: "10001:10001"
     read_only: true
     tmpfs:
-    - /tmp
-    env_file:
-    - .env
+      - /tmp
     volumes:
-    - ${HOST_DATA_DIR:-./runtime/data}:/data
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
-    - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
+      - type: bind
+        source: ${HOST_SECRET_DIR:-./runtime/secrets}/cloudflared_token
+        target: /run/secrets/cloudflared_token
+        read_only: true
+    depends_on:
+      proxy:
+        condition: service_healthy
     cap_drop:
-    - ALL
+      - ALL
     security_opt:
-    - no-new-privileges:true
+      - no-new-privileges:true

@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse,hashlib,json,os,shutil,tempfile,zipfile
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+import zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 FIXED_ZIP_DT=(2026,6,25,0,0,0)
+EXCLUDE_PARTS={'__pycache__','.pytest_cache','.ruff_cache','.mypy_cache','.git'}
+EXCLUDE_PREFIXES=('docker/runtime/','runtime/','release/','tmp/')
+EXCLUDE_PATHS={'docker/.env'}
 
 def digest(p):
  h=hashlib.sha256()
@@ -12,7 +21,11 @@ def digest(p):
  return h.hexdigest()
 
 def build(dst:Path):
- files=sorted((p for p in ROOT.rglob('*') if p.is_file() and '__pycache__' not in p.parts and '.pytest_cache' not in p.parts),key=lambda p:p.relative_to(ROOT).as_posix())
+ def included(p):
+  rel=p.relative_to(ROOT).as_posix()
+  return (p.is_file() and not any(x in p.parts for x in EXCLUDE_PARTS)
+          and rel not in EXCLUDE_PATHS and not rel.startswith(EXCLUDE_PREFIXES))
+ files=sorted((p for p in ROOT.rglob('*') if included(p)),key=lambda p:p.relative_to(ROOT).as_posix())
  prefix=ROOT.name
  with zipfile.ZipFile(dst,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
   for p in files:

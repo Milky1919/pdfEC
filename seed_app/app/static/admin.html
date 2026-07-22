@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#14324a">
+  <title>PDF電子証明 管理ポータル</title>
+  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260722-share1">
+  <script src="/static/common.js?v=3.2.0-20260722-share1" defer></script>
+  <script src="/static/admin.js?v=3.2.0-20260722-share1" defer></script>
+</head>
+<body class="admin-body">
+  <a class="skip-link" href="#main-content">本文へ移動</a>
+
+  <div id="global-message" class="message-stack" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="login-view" class="auth-layout">
+    <section class="auth-intro" aria-labelledby="login-heading">
+      <p class="eyebrow">PDFAPP / DOCUMENT ASSURANCE</p>
+      <h1 id="login-heading">確認から保全まで、<br>ひとつの証跡に。</h1>
+      <p>PDFの登録、複数人確認、組織署名、電子取引データの検索と監査を安全に管理します。</p>
+      <dl class="assurance-list">
+        <div><dt>改ざん検知</dt><dd>SHA-256と監査ログ</dd></div>
+        <div><dt>権限分離</dt><dd>役割に応じた操作制御</dd></div>
+        <div><dt>一貫運用</dt><dd>ローカル・サーバー共通</dd></div>
+      </dl>
+    </section>
+    <section class="auth-card" aria-label="管理者ログイン">
+      <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">証</span><span>PDF電子証明</span></div>
+      <h2>管理ポータルにログイン</h2>
+      <p class="muted">発行された内部ユーザー情報を入力してください。</p>
+      <form id="login-form" class="stack-form">
+        <label for="login-username">ユーザー名</label>
+        <input id="login-username" name="username" autocomplete="username" required autofocus>
+        <label for="login-password">パスワード</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button primary full" type="submit">ログイン</button>
+      </form>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar" aria-label="メインナビゲーション">
+      <div class="brand-lockup inverse"><span class="brand-mark" aria-hidden="true">証</span><span>PDF電子証明</span></div>
+      <nav id="main-nav" class="main-nav">
+        <button type="button" data-view="documents" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,CHANGE_APPROVER,AUDITOR" aria-current="page"><span aria-hidden="true">▤</span> 文書</button>
+        <button type="button" data-view="upload" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER"><span aria-hidden="true">＋</span> PDF登録</button>
+        <button type="button" data-view="changes" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,CHANGE_APPROVER,AUDITOR"><span aria-hidden="true">✓</span> 訂正・削除</button>
+        <button type="button" data-view="operations" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,OPERATOR"><span aria-hidden="true">⚙</span> 運用操作</button>
+        <button type="button" data-view="exports" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,AUDITOR"><span aria-hidden="true">⇩</span> 出力</button>
+        <button type="button" data-view="policies" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,CHANGE_APPROVER,AUDITOR"><span aria-hidden="true">§</span> 規程</button>
+        <button type="button" data-view="users" data-roles="SYSTEM_ADMIN,AUDITOR"><span aria-hidden="true">◎</span> ユーザー</button>
+        <button type="button" data-view="audit" data-roles="SYSTEM_ADMIN,AUDITOR"><span aria-hidden="true">⌁</span> 監査ログ</button>
+        <button type="button" data-view="account"><span aria-hidden="true">◇</span> アカウント</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <span id="user-initial" class="avatar" aria-hidden="true">U</span>
+          <span><strong id="current-username">—</strong><small id="current-roles">—</small></span>
+        </div>
+        <button id="logout-button" type="button" class="button quiet inverse-button">ログアウト</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="mobile-header">
+        <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">証</span><span>PDF電子証明</span></div>
+        <button id="menu-button" type="button" class="icon-button" aria-controls="main-nav" aria-expanded="false" aria-label="メニューを開く">☰</button>
+      </header>
+
+      <main id="main-content" tabindex="-1">
+        <section id="view-documents" class="view-panel" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,CHANGE_APPROVER,AUDITOR" aria-labelledby="documents-heading">
+          <div class="page-heading">
+            <div><p class="eyebrow">RECORDS</p><h1 id="documents-heading">文書を探す</h1><p>保存された原本・署名済みPDFと証跡を確認します。</p></div>
+            <button type="button" class="button primary" data-go="upload" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER">PDFを登録</button>
+          </div>
+          <form id="search-form" class="filter-card" aria-label="文書検索条件">
+            <div class="field wide"><label for="search-keyword">キーワード</label><input id="search-keyword" name="keyword" type="search" placeholder="タイトル、取引先、伝票番号"></div>
+            <div class="field"><label for="search-kind">記録種別</label><select id="search-kind" name="record_kind"><option value="">すべて</option><option value="electronic_transaction">電子取引</option><option value="internal_document">社内文書</option><option value="other">その他</option></select></div>
+            <div class="field"><label for="search-status">状態</label><select id="search-status" name="lifecycle_status"><option value="">すべて</option><option value="reviewing">確認中</option><option value="signing">署名中</option><option value="signed">署名済み</option></select></div>
+            <div class="field"><label for="search-date-from">取引日（開始）</label><input id="search-date-from" name="transaction_date_from" type="date"></div>
+            <div class="field"><label for="search-date-to">取引日（終了）</label><input id="search-date-to" name="transaction_date_to" type="date"></div>
+            <div class="field"><label for="search-counterparty">取引先</label><input id="search-counterparty" name="counterparty" autocomplete="organization"></div>
+            <div class="filter-actions"><button type="reset" class="button secondary">クリア</button><button type="submit" class="button primary">検索</button></div>
+          </form>
+          <div class="section-toolbar"><p id="document-count" class="result-count">—</p><button id="refresh-documents" class="button quiet" type="button">更新</button></div>
+          <div id="documents-loading" class="loading-card" hidden><span class="spinner" aria-hidden="true"></span>読み込み中</div>
+          <div id="documents-empty" class="empty-state" hidden><strong>文書がありません</strong><span>条件を変えて検索するか、新しいPDFを登録してください。</span></div>
+          <div id="document-list" class="record-grid"></div>
+        </section>
+
+        <section id="view-upload" class="view-panel" aria-labelledby="upload-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">NEW RECORD</p><h1 id="upload-heading">PDFを登録</h1><p>原本、確認期限、確認人数と検索項目を登録します。</p></div></div>
+          <form id="upload-form" class="form-card">
+            <fieldset><legend>基本情報</legend>
+              <div class="form-grid">
+                <div class="field span-2"><label for="document-title">文書タイトル <span aria-hidden="true">*</span></label><input id="document-title" name="title" required maxlength="200"></div>
+                <div class="field"><label for="record-kind">記録種別</label><select id="record-kind" name="record_kind" required><option value="electronic_transaction">電子取引</option><option value="internal_document">社内文書</option><option value="other">その他</option></select></div>
+                <div class="field"><label for="reviewer-count">確認者数</label><input id="reviewer-count" name="reviewer_count" type="number" min="1" max="100" value="1" required></div>
+                <div class="field"><label for="deadline-at">確認期限</label><input id="deadline-at" name="deadline_at" type="datetime-local" required></div>
+                <div class="field"><label for="retention-until">保存期限</label><input id="retention-until" name="retention_until" type="date" required></div>
+                <div class="field span-2"><label for="pdf-file">PDFファイル</label><input id="pdf-file" name="file" type="file" accept="application/pdf,.pdf" required><small>PDF形式のみ。登録後の原本は上書きされません。</small></div>
+              </div>
+            </fieldset>
+            <fieldset id="transaction-fields"><legend>電子取引情報</legend>
+              <div class="form-grid">
+                <div class="field"><label for="transaction-date">取引日</label><input id="transaction-date" name="transaction_date" type="date" required></div>
+                <div class="field"><label for="amount-minor">金額（円）</label><input id="amount-minor" name="amount_minor" type="number" min="0" step="1" required inputmode="numeric"></div>
+                <div class="field"><label for="currency">通貨</label><input id="currency" name="currency" value="JPY" maxlength="3" required></div>
+                <div class="field"><label for="counterparty">取引先</label><input id="counterparty" name="counterparty" required autocomplete="organization"></div>
+                <div class="field"><label for="document-type">書類種別</label><select id="document-type" name="document_type" required><option value="invoice">請求書</option><option value="receipt">領収書</option><option value="contract">契約書</option><option value="order">注文書</option><option value="other">その他</option></select></div>
+                <div class="field"><label for="direction">区分</label><select id="direction" name="direction" required><option value="received">受領</option><option value="issued">発行</option></select></div>
+                <div class="field span-2"><label for="slip-number">伝票番号（任意）</label><input id="slip-number" name="slip_number"></div>
+              </div>
+            </fieldset>
+            <div class="form-footer"><p>登録すると確認者ごとのURLとアクセスコードを発行します。</p><button type="submit" class="button primary">登録して資格情報を発行</button></div>
+          </form>
+          <section id="credentials-panel" class="credentials-panel" aria-labelledby="credentials-heading" hidden>
+            <div><p class="eyebrow">ONE-TIME DISPLAY</p><h2 id="credentials-heading">確認者の資格情報</h2><p>この情報は登録時のみ表示されます。各確認者へURLとコードを別経路で共有してください。</p></div>
+            <div class="credential-actions"><button id="copy-credentials" class="button secondary" type="button">すべてコピー</button><button id="download-credentials" class="button primary" type="button">TSVで保存</button></div>
+            <div id="credential-list" class="credential-list"></div>
+          </section>
+        </section>
+
+        <section id="view-changes" class="view-panel" aria-labelledby="changes-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">CONTROLLED CHANGES</p><h1 id="changes-heading">訂正・削除申請</h1><p>申請、別権限者の承認、実行を履歴として残します。</p></div><button id="refresh-changes" class="button secondary" type="button">更新</button></div>
+          <div class="notice"><strong>原本は直接編集されません。</strong> 訂正・削除は必ず申請理由と承認記録を伴います。物理削除には2名の承認が必要です。</div>
+          <div id="changes-list" class="table-wrap"></div>
+        </section>
+
+        <section id="view-operations" class="view-panel" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER,OPERATOR" aria-labelledby="operations-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">OPERATIONS</p><h1 id="operations-heading">運用操作</h1><p>対象IDを指定して、許可された運用処理を実行します。</p></div><button id="refresh-health" class="button secondary" type="button">稼働状態を更新</button></div>
+          <div class="notice"><strong>対象IDを照合してください。</strong> OPERATOR権限では文書一覧・申請一覧を閲覧できません。文書管理担当者から受領したIDと行バージョンを使用してください。</div>
+          <section class="operations-card" aria-labelledby="health-heading">
+            <h2 id="health-heading">システム稼働状態</h2>
+            <div id="operations-health" class="operations-result" aria-live="polite">「稼働状態を更新」を押してください。</div>
+          </section>
+          <div class="operations-grid">
+            <section class="operations-card" aria-labelledby="retry-signing-heading">
+              <h2 id="retry-signing-heading">署名を再試行</h2>
+              <p>失敗・停止した署名ジョブを文書IDで再投入します。</p>
+              <form id="signing-retry-form" class="stack-form">
+                <label for="retry-document-id">文書ID</label>
+                <input id="retry-document-id" name="document_id" autocomplete="off" required placeholder="UUID">
+                <label for="retry-document-row-version">文書の行バージョン</label>
+                <input id="retry-document-row-version" name="document_row_version" type="number" min="1" step="1" required>
+                <label for="retry-signing-reason">再試行理由</label>
+                <textarea id="retry-signing-reason" name="reason" rows="3" minlength="10" required></textarea>
+                <button class="button primary" type="submit">署名を再試行</button>
+              </form>
+              <div id="signing-retry-result" class="operations-result" role="status" aria-live="polite" hidden></div>
+            </section>
+            <section class="operations-card" aria-labelledby="integrity-operation-heading">
+              <h2 id="integrity-operation-heading">完全性検査</h2>
+              <p>保存ファイルを再計算し、登録済みSHA-256と照合します。</p>
+              <form id="integrity-operation-form" class="stack-form">
+                <label for="integrity-document-id">文書ID</label>
+                <input id="integrity-document-id" name="document_id" autocomplete="off" required placeholder="UUID">
+                <fieldset class="role-picker"><legend>検査対象</legend>
+                  <label><input type="checkbox" name="artifact_types" value="original_pdf" checked> 原本PDF</label>
+                  <label><input type="checkbox" name="artifact_types" value="signed_pdf"> 署名済みPDF</label>
+                </fieldset>
+                <button class="button primary" type="submit">完全性を検査</button>
+              </form>
+              <div id="integrity-operation-result" class="operations-result" role="status" aria-live="polite" hidden></div>
+            </section>
+            <section class="operations-card" aria-labelledby="execute-change-heading">
+              <h2 id="execute-change-heading">承認済み変更を実行</h2>
+              <p>承認済み申請のIDと最新の行バージョンを指定します。</p>
+              <form id="execute-change-form" class="stack-form">
+                <label for="execute-request-id">変更申請ID</label>
+                <input id="execute-request-id" name="request_id" autocomplete="off" required placeholder="UUID">
+                <label for="execute-row-version">行バージョン</label>
+                <input id="execute-row-version" name="row_version" type="number" min="1" step="1" required>
+                <label for="execute-reason">実行理由</label>
+                <textarea id="execute-reason" name="reason" rows="3" minlength="10" required></textarea>
+                <button class="button primary" type="submit">変更を実行</button>
+              </form>
+              <div id="execute-change-result" class="operations-result" role="status" aria-live="polite" hidden></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="view-exports" class="view-panel" aria-labelledby="exports-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">EXPORT</p><h1 id="exports-heading">検索結果・証跡を出力</h1><p>CSV、JSON、PDFまたは証跡ZIPを生成します。</p></div></div>
+          <form id="export-form" class="inline-card">
+            <div class="field"><label for="export-kind">出力形式</label><select id="export-kind" name="export_kind"><option value="search_csv">検索結果 CSV</option><option value="search_json">検索結果 JSON</option><option value="search_pdf">検索結果 PDF</option><option value="evidence_zip">証跡 ZIP</option></select></div>
+            <button class="button primary" type="submit">現在の検索条件で生成</button>
+          </form>
+          <div class="section-toolbar"><h2>生成履歴</h2><button id="refresh-exports" class="button quiet" type="button">更新</button></div>
+          <div id="exports-list" class="table-wrap"></div>
+        </section>
+
+        <section id="view-policies" class="view-panel" aria-labelledby="policies-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">POLICIES</p><h1 id="policies-heading">事務処理規程</h1><p>承認済みの規程と、その有効版を管理します。</p></div></div>
+          <details id="policy-create-panel" class="disclosure-card" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER">
+            <summary>規程の新しい版を登録</summary>
+            <form id="policy-form" class="form-grid compact">
+              <div class="field"><label for="policy-code">規程コード</label><input id="policy-code" name="policy_code" required></div>
+              <div class="field"><label for="policy-version">版</label><input id="policy-version" name="version" required></div>
+              <div class="field"><label for="policy-approved-at">承認日時</label><input id="policy-approved-at" name="approved_at" type="datetime-local" required></div>
+              <div class="field"><label for="policy-effective-at">施行日時</label><input id="policy-effective-at" name="effective_at" type="datetime-local" required></div>
+              <div class="field"><label for="policy-docx">DOCX</label><input id="policy-docx" name="docx_file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></div>
+              <div class="field"><label for="policy-pdf">PDF</label><input id="policy-pdf" name="pdf_file" type="file" accept=".pdf,application/pdf" required></div>
+              <div class="span-2 align-right"><button class="button primary" type="submit">規程を登録</button></div>
+            </form>
+          </details>
+          <div id="policies-list" class="record-grid"></div>
+        </section>
+
+        <section id="view-users" class="view-panel" aria-labelledby="users-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">ACCESS CONTROL</p><h1 id="users-heading">ユーザー管理</h1><p>内部ユーザーの役割と利用可否を管理します。</p></div></div>
+          <details id="user-create-panel" class="disclosure-card" data-roles="SYSTEM_ADMIN">
+            <summary>ユーザーを追加</summary>
+            <form id="user-form" class="form-grid compact">
+              <div class="field"><label for="new-username">ユーザー名</label><input id="new-username" name="username" autocomplete="off" required></div>
+              <div class="field"><label for="new-password">初期パスワード</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="16" required></div>
+              <fieldset class="role-picker span-2"><legend>役割</legend>
+                <label><input type="checkbox" name="roles" value="RECORDS_MANAGER"> 文書管理</label>
+                <label><input type="checkbox" name="roles" value="CHANGE_APPROVER"> 変更承認</label>
+                <label><input type="checkbox" name="roles" value="AUDITOR"> 監査</label>
+                <label><input type="checkbox" name="roles" value="OPERATOR"> 運用</label>
+                <label><input type="checkbox" name="roles" value="SYSTEM_ADMIN"> システム管理</label>
+              </fieldset>
+              <div class="span-2 align-right"><button class="button primary" type="submit">ユーザーを追加</button></div>
+            </form>
+          </details>
+          <div id="users-list" class="table-wrap"></div>
+        </section>
+
+        <section id="view-audit" class="view-panel" aria-labelledby="audit-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h1 id="audit-heading">監査ログ</h1><p>追記専用の操作履歴とHMACチェーン情報を確認します。</p></div><button id="refresh-audit" class="button secondary" type="button">更新</button></div>
+          <div id="audit-list" class="table-wrap"></div>
+        </section>
+
+        <section id="view-account" class="view-panel" aria-labelledby="account-heading" hidden>
+          <div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h1 id="account-heading">アカウント設定</h1><p>ログイン中のユーザー自身のパスワードを変更します。</p></div></div>
+          <form id="password-form" class="form-card account-form">
+            <fieldset><legend>パスワードを変更</legend>
+              <div class="form-grid">
+                <div class="field span-2"><label for="current-password">現在のパスワード</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+                <div class="field"><label for="new-password-self">新しいパスワード</label><input id="new-password-self" name="new_password" type="password" autocomplete="new-password" minlength="16" required aria-describedby="password-requirements"></div>
+                <div class="field"><label for="confirm-password-self">新しいパスワード（確認）</label><input id="confirm-password-self" name="confirm_password" type="password" autocomplete="new-password" minlength="16" required></div>
+              </div>
+              <p id="password-requirements" class="field-help">16文字以上。最近使用したパスワードは再利用できません。</p>
+              <p id="password-change-error" class="form-error" role="alert" hidden></p>
+            </fieldset>
+            <div class="form-footer"><p>入力したパスワードはこの変更処理以外には使用しません。</p><button class="button primary" type="submit">パスワードを変更</button></div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="document-dialog" class="document-dialog" aria-labelledby="document-dialog-title">
+    <div class="dialog-header"><div><p class="eyebrow">DOCUMENT DETAIL</p><h2 id="document-dialog-title">文書詳細</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="閉じる">×</button></div>
+    <div id="document-detail-body" class="dialog-body"></div>
+  </dialog>
+
+  <dialog id="action-dialog" class="action-dialog" aria-labelledby="action-dialog-title">
+    <div class="dialog-header"><h2 id="action-dialog-title">操作</h2><button class="icon-button" type="button" data-close-dialog aria-label="閉じる">×</button></div>
+    <form id="action-form" class="stack-form dialog-body">
+      <input id="action-kind" name="action_kind" type="hidden">
+      <input id="action-id" name="action_id" type="hidden">
+      <input id="action-row-version" name="row_version" type="hidden">
+      <label for="action-reason">理由</label>
+      <textarea id="action-reason" name="reason" rows="4" required maxlength="1000"></textarea>
+      <div class="align-right"><button class="button secondary" type="button" data-close-dialog>キャンセル</button> <button id="action-submit" class="button primary" type="submit">実行</button></div>
+    </form>
+  </dialog>
+
+  <noscript><p class="noscript">このポータルの利用にはJavaScriptを有効にしてください。</p></noscript>
+</body>
+</html>

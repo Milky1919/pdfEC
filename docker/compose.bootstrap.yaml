@@ -3,20 +3,25 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: ${HOST_IMAGE_TAG:-pdfapp-seed:3.2.0}
-    profiles: [bootstrap]
+    image: ${HOST_IMAGE_TAG:-pdfapp-complete:3.2.0}
+    profiles: ["bootstrap"]
     user: "10001:10001"
     read_only: true
     tmpfs: [/tmp]
     environment:
+      PDFAPP_ENV: ${PDFAPP_ENV:-development}
+      PDFAPP_DATABASE_URL: ${PDFAPP_DATABASE_URL:-sqlite:////data/db/pdfapp.sqlite3}
+      PDFAPP_DATA_ROOT: /data
+      PDFAPP_AUDIT_HMAC_KEYRING_DIR: /run/secrets/audit_hmac_keyring
+      PDFAPP_AUDIT_ACTIVE_KEY_ID_FILE: /run/secrets/audit_active_key_id
       PDFAPP_BOOTSTRAP_USERNAME: ${PDFAPP_BOOTSTRAP_USERNAME:-admin}
       PDFAPP_BOOTSTRAP_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
-      PDFAPP_DATABASE_URL: ${PDFAPP_DATABASE_URL:-sqlite:////data/db/pdfapp.sqlite3}
+      PDFAPP_DEV_SEED_USERS: ${PDFAPP_DEV_SEED_USERS:-false}
     volumes:
       - ${HOST_DATA_DIR:-./runtime/data}:/data
       - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_hmac_keyring:/run/secrets/audit_hmac_keyring:ro
       - ${HOST_SECRET_DIR:-./runtime/secrets}/audit_active_key_id:/run/secrets/audit_active_key_id:ro
       - ${HOST_SECRET_DIR:-./runtime/secrets}/bootstrap_admin_password:/run/secrets/bootstrap_admin_password:ro
-    command: ["python","-c","print('one-shot bootstrap seed; AI implements idempotent DB bootstrap')"]
+    command: ["python", "-m", "app.main", "bootstrap"]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
