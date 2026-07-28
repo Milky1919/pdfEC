@@ -15,6 +15,7 @@ import sqlite3
 import tempfile
 import threading
 import time
+import unicodedata
 import uuid
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
@@ -77,6 +78,7 @@ CSV_MIME = "text/csv; charset=utf-8"
 ZIP_MIME = "application/zip"
 POLICY_CODE_PATTERN = re.compile(r"^[A-Z0-9_-]{3,32}$")
 SHARE_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{43}$")
+REVIEWER_ACCESS_CODE_PATTERN = re.compile(r"^[A-Z2-7]{32}$")
 ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=1, hash_len=32, salt_len=16)
 _uuid_lock = threading.Lock()
 _last_uuid_ms = 0
@@ -351,6 +353,7 @@ def openapi_contract_path() -> Path:
 
 
 _request_validator_cache: list[tuple[str, re.Pattern[str], Any]] | None = None
+_component_validator_cache: dict[str, Any] = {}
 
 
 def request_validators() -> list[tuple[str, re.Pattern[str], Any]]:
@@ -379,6 +382,88 @@ def request_validators() -> list[tuple[str, re.Pattern[str], Any]]:
 
 def request_validator(method: str, path: str) -> Any | None:
     return next((validator for expected, pattern, validator in request_validators() if method == expected and pattern.fullmatch(path)), None)
+
+
+def safe_validation_message(error: Any) -> str:
+    """Describe a schema failure without reflecting submitted secrets or regexes."""
+
+    location = ".".join(str(part) for part in error.absolute_path) or "$"
+    validator = str(getattr(error, "validator", "") or "")
+    if validator == "required" and isinstance(error.instance, dict):
+        missing = [str(name) for name in error.validator_value if name not in error.instance]
+        if missing:
+            location = missing[0]
+        reason = "required field is missing"
+    else:
+        reason = {
+            "additionalProperties": "unsupported field was provided",
+            "pattern": "value format is invalid",
+            "format": "value format is invalid",
+            "minLength": "value is shorter than the allowed minimum",
+            "maxLength": "value is longer than the allowed maximum",
+            "minimum": "value is below the allowed minimum",
+            "maximum": "value is above the allowed maximum",
+            "exclusiveMinimum": "value is below the allowed range",
+            "exclusiveMaximum": "value is above the allowed range",
+            "enum": "value is not one of the allowed choices",
+            "type": "value has the wrong data type",
+            "minItems": "too few items were provided",
+            "maxItems": "too many items were provided",
+            "uniqueItems": "duplicate items are not allowed",
+        }.get(validator, "request value failed validation")
+    return f"{location}: {reason}"
+
+
+_EDGE_WHITESPACE_PATTERN = re.compile(r"^[\s\u200b\ufeff]+|[\s\u200b\ufeff]+$")
+_PASSWORD_FIELD_PATTERN = re.compile(r"(?:password|passphrase)", re.IGNORECASE)
+
+
+def trim_edge_whitespace(value: str) -> str:
+    """Remove user-interface whitespace at both edges, including ZWSP and BOM."""
+
+    return _EDGE_WHITESPACE_PATTERN.sub("", value)
+
+
+def normalize_request_strings(value: Any, field_name: str = "") -> Any:
+    """Canonicalize user text without altering password or passphrase values."""
+
+    if isinstance(value, dict):
+        return {key: normalize_request_strings(item, str(key)) for key, item in value.items()}
+    if isinstance(value, list):
+        return [normalize_request_strings(item, field_name) for item in value]
+    if not isinstance(value, str) or _PASSWORD_FIELD_PATTERN.search(field_name):
+        return value
+    normalized = trim_edge_whitespace(value)
+    if field_name == "access_code":
+        normalized = unicodedata.normalize("NFKC", normalized).upper()
+        normalized = re.sub(r"[\s\u200b\ufeff-]+", "", normalized)
+    elif field_name in {"currency", "policy_code"}:
+        normalized = unicodedata.normalize("NFKC", normalized).upper()
+    return normalized
+
+
+def component_validator(name: str) -> Any:
+    if name in _component_validator_cache:
+        return _component_validator_cache[name]
+    import yaml
+    from jsonschema import Draft202012Validator, FormatChecker
+
+    contract = yaml.safe_load(openapi_contract_path().read_text(encoding="utf-8"))
+    components = contract.get("components", {})
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": f"#/components/schemas/{name}",
+        "components": components,
+    }
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    _component_validator_cache[name] = validator
+    return validator
+
+
+def validate_component_payload(name: str, payload: Any) -> None:
+    errors = sorted(component_validator(name).iter_errors(payload), key=lambda item: list(item.absolute_path))
+    if errors:
+        raise problem(422, "VALIDATION_ERROR", safe_validation_message(errors[0]))
 
 
 def configured_for_product() -> bool:
@@ -1187,12 +1272,14 @@ async def security_and_csrf(request: Request, call_next):
                     status_code=400,
                     media_type="application/problem+json",
                 )
+            instance = normalize_request_strings(instance)
+            request._json = instance
+            request._body = json.dumps(instance, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             errors = sorted(validator.iter_errors(instance), key=lambda item: list(item.absolute_path))
             if errors:
                 first = errors[0]
-                location = ".".join(str(part) for part in first.absolute_path) or "$"
                 return JSONResponse(
-                    {"code": "VALIDATION_ERROR", "message": f"{location}: {first.message}", "correlation_id": new_id()},
+                    {"code": "VALIDATION_ERROR", "message": safe_validation_message(first), "correlation_id": new_id()},
                     status_code=422,
                     media_type="application/problem+json",
                 )
@@ -1536,7 +1623,12 @@ async def documents_create(
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     actor = current_internal_user(request, {"SYSTEM_ADMIN", "RECORDS_MANAGER"})
-    meta = json.loads(metadata) if isinstance(metadata, str) else metadata
+    try:
+        meta = json.loads(metadata) if isinstance(metadata, str) else metadata
+    except (TypeError, json.JSONDecodeError):
+        raise problem(400, "INVALID_JSON", "metadata is not valid JSON")
+    meta = normalize_request_strings(meta)
+    validate_component_payload("DocumentCreateMetadata", meta)
     record_kind = meta["record_kind"]
     deadline = parse_instant(meta["deadline_at"])
     reviewer_count = int(meta["reviewer_count"])
@@ -2062,11 +2154,18 @@ def public_share_pdf(request: Request, disposition: str = "inline") -> Response:
 async def reviewer_credentials_reset(document_id: str, request: Request) -> dict[str, Any]:
     actor = current_internal_user(request, {"SYSTEM_ADMIN", "RECORDS_MANAGER"})
     body = await request.json()
+    reason = str(body.get("reason") or "")
+    clear_decision = bool(body.get("clear_decision"))
+    if len(reason) < 10:
+        raise problem(422, "INVALID_REASON", "reason must contain at least 10 characters")
     issued: list[dict[str, str]] = []
+    cleared_slot_ids: list[str] = []
     with tx() as conn:
         doc = conn.execute("SELECT * FROM documents WHERE id=?", (document_id,)).fetchone()
         if not doc:
             raise problem(404, "NOT_FOUND", "document not found")
+        if clear_decision and doc["lifecycle_status"] in {"signing", "signed"}:
+            raise problem(409, "DECISION_REVOKE_CLOSED", "decision cannot be cleared after signing begins")
         for slot_id in body["slot_ids"]:
             slot = conn.execute(
                 """SELECT r.* FROM reviewer_slots r JOIN content_versions v ON v.id=r.content_version_id
@@ -2078,10 +2177,23 @@ async def reviewer_credentials_reset(document_id: str, request: Request) -> dict
             token = b64u(secrets.token_bytes(32))
             code_raw = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
             display_code = "-".join(code_raw[i : i + 4] for i in range(0, 32, 4))
-            conn.execute(
-                "UPDATE reviewer_slots SET token_digest=?,access_code_hash=?,bound_name_normalized=NULL,name_bound_at=NULL,credential_version=credential_version+1,row_version=row_version+1 WHERE id=? AND row_version=?",
-                (token_digest(token, token_pepper()), ph.hash(code_raw), slot_id, slot["row_version"]),
-            )
+            if clear_decision:
+                conn.execute(
+                    "UPDATE reviewer_slots SET token_digest=?,access_code_hash=?,bound_name_normalized=NULL,name_bound_at=NULL,ok_at=NULL,credential_version=credential_version+1,row_version=row_version+1 WHERE id=? AND row_version=?",
+                    (token_digest(token, token_pepper()), ph.hash(code_raw), slot_id, slot["row_version"]),
+                )
+            else:
+                conn.execute(
+                    "UPDATE reviewer_slots SET token_digest=?,access_code_hash=?,bound_name_normalized=NULL,name_bound_at=NULL,credential_version=credential_version+1,row_version=row_version+1 WHERE id=? AND row_version=?",
+                    (token_digest(token, token_pepper()), ph.hash(code_raw), slot_id, slot["row_version"]),
+                )
+            if clear_decision and slot["ok_at"]:
+                user_agent_digest, _ = request_user_agent_digest(request)
+                conn.execute(
+                    "INSERT INTO review_decisions(id,reviewer_slot_id,content_version_id,decision,decided_at,actor_ip,user_agent_sha256) VALUES(?,?,?,?,?,?,?)",
+                    (new_id(), slot_id, slot["content_version_id"], "revoked", now_text(), request_client_ip(request), user_agent_digest),
+                )
+                cleared_slot_ids.append(slot_id)
             conn.execute(
                 "UPDATE sessions SET revoked_at=? WHERE subject_type='reviewer' AND subject_id=? AND revoked_at IS NULL",
                 (now_text(), slot_id),
@@ -2090,7 +2202,12 @@ async def reviewer_credentials_reset(document_id: str, request: Request) -> dict
         append_audit(
             conn,
             "reviewer.credentials_reissued",
-            {"slot_ids": [item["slot_id"] for item in issued]},
+            {
+                "slot_ids": [item["slot_id"] for item in issued],
+                "reason": reason,
+                "clear_decision": clear_decision,
+                "cleared_slot_ids": cleared_slot_ids,
+            },
             actor_type="internal_user",
             actor_id=actor["id"],
             document_id=document_id,
@@ -2158,11 +2275,19 @@ def ensure_signing_job(conn: sqlite3.Connection, content_version_id: str) -> sql
 async def integrity_create(document_id: str, request: Request) -> dict[str, Any]:
     actor = current_internal_user(request, {"SYSTEM_ADMIN", "RECORDS_MANAGER", "AUDITOR", "OPERATOR"})
     body = await request.json()
-    rows = run_integrity_checks(document_id, body["artifact_types"], actor["id"])
+    reason = str(body.get("reason") or "")
+    if len(reason) < 3:
+        raise problem(422, "INVALID_REASON", "reason must contain at least 3 characters")
+    rows = run_integrity_checks(document_id, body["artifact_types"], actor["id"], reason)
     return rows[0]
 
 
-def run_integrity_checks(document_id: str, artifact_types: list[str], checked_by: str) -> list[dict[str, Any]]:
+def run_integrity_checks(
+    document_id: str,
+    artifact_types: list[str],
+    checked_by: str,
+    reason: str = "system integrity check",
+) -> list[dict[str, Any]]:
     out = []
     with tx() as conn:
         doc = conn.execute("SELECT * FROM documents WHERE id=?", (document_id,)).fetchone()
@@ -2183,7 +2308,20 @@ def run_integrity_checks(document_id: str, artifact_types: list[str], checked_by
                 "INSERT INTO integrity_checks(id,artifact_type,owner_type,owner_id,path,expected_sha256,actual_sha256,outcome,checked_by,checked_at,details_json) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (iid, artifact_type, "content_version", owner, str(path), expected, result["actual"], result["outcome"], checked_by, now_text(), canonical_json_text(details)),
             )
-            append_audit(conn, "integrity.checked", {"document_id": document_id, "artifact_type": artifact_type, "outcome": result["outcome"]}, actor_type="internal_user", actor_id=checked_by, document_id=document_id, content_version_id=cv["id"])
+            append_audit(
+                conn,
+                "integrity.checked",
+                {
+                    "document_id": document_id,
+                    "artifact_type": artifact_type,
+                    "outcome": result["outcome"],
+                    "reason": reason,
+                },
+                actor_type="internal_user",
+                actor_id=checked_by,
+                document_id=document_id,
+                content_version_id=cv["id"],
+            )
             out.append({"id": iid, "artifact_type": artifact_type, "expected_sha256": expected, "actual_sha256": result["actual"], "outcome": result["outcome"], "checked_at": now_text(), "details": details})
     return out
 
@@ -2644,7 +2782,12 @@ def _safe_managed_file(path: Path) -> Path:
 @app.post("/api/internal/policies", status_code=201)
 async def policy_create(request: Request, metadata: str = Form(...), docx_file: UploadFile = File(...), pdf_file: UploadFile = File(...)) -> dict[str, Any]:
     actor = current_internal_user(request, {"SYSTEM_ADMIN", "RECORDS_MANAGER"})
-    meta = json.loads(metadata)
+    try:
+        meta = json.loads(metadata)
+    except (TypeError, json.JSONDecodeError):
+        raise problem(400, "INVALID_JSON", "metadata is not valid JSON")
+    meta = normalize_request_strings(meta)
+    validate_component_payload("PolicyMetadata", meta)
     policy_code = meta.get("policy_code")
     if not isinstance(policy_code, str) or POLICY_CODE_PATTERN.fullmatch(policy_code) is None:
         raise problem(422, "INVALID_POLICY_CODE", "policy_code must match ^[A-Z0-9_-]{3,32}$")
@@ -2695,14 +2838,23 @@ def policy_get(policy_id: str, request: Request) -> dict[str, Any]:
 @app.post("/api/internal/policies/{policy_id}/activate")
 async def policy_activate(policy_id: str, request: Request) -> dict[str, Any]:
     actor = current_internal_user(request, {"SYSTEM_ADMIN"})
-    await request.json()
+    body = await request.json()
+    reason = str(body.get("reason") or "")
+    if len(reason) < 10:
+        raise problem(422, "INVALID_REASON", "reason must contain at least 10 characters")
     with tx() as conn:
         row = conn.execute("SELECT * FROM policy_documents WHERE id=?", (policy_id,)).fetchone()
         if not row:
             raise problem(404, "NOT_FOUND", "policy not found")
         conn.execute("INSERT OR REPLACE INTO active_policies(policy_code,policy_id,activated_by,activated_at) VALUES(?,?,?,?)", (row["policy_code"], policy_id, actor["id"], now_text()))
         conn.execute("INSERT INTO policy_activation_events(id,policy_code,policy_id,event_type,actor_user_id,event_at) VALUES(?,?,?,?,?,?)", (new_id(), row["policy_code"], policy_id, "activate", actor["id"], now_text()))
-        append_audit(conn, "policy.activated", {"policy_id": policy_id, "policy_code": row["policy_code"]}, actor_type="internal_user", actor_id=actor["id"])
+        append_audit(
+            conn,
+            "policy.activated",
+            {"policy_id": policy_id, "policy_code": row["policy_code"], "reason": reason},
+            actor_type="internal_user",
+            actor_id=actor["id"],
+        )
         return {"policy_code": row["policy_code"], "policy_id": policy_id, "activated_at": now_text(), "activated_by": actor["id"]}
 
 
@@ -3022,7 +3174,9 @@ def audit_events_search(request: Request) -> dict[str, Any]:
 async def reviewer_login(request: Request, response: Response) -> dict[str, Any]:
     body = await request.json()
     fragment_token = str(body.get("fragment_token") or "")
-    code = str(body.get("access_code") or "").replace("-", "")
+    code = str(body.get("access_code") or "")
+    if not REVIEWER_ACCESS_CODE_PATTERN.fullmatch(code):
+        raise problem(422, "INVALID_ACCESS_CODE", "access code format is invalid")
     name_norm = normalize_reviewer_name(str(body.get("name") or ""))
     credential_key = lower_sha256(fragment_token.encode())[:16]
     rate_key = f"reviewer:{request_client_ip(request)}:{credential_key}"

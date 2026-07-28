@@ -60,7 +60,7 @@ def backend_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str
 
 @pytest.mark.parametrize(
     "policy_code",
-    ["../ESCAPE", "A/B", r"A\B", "abC", "AA", "A" * 33, "ABC.DE"],
+    ["../ESCAPE", "A/B", r"A\B", "AA", "A" * 33, "ABC.DE"],
 )
 def test_policy_code_contract_rejects_traversal_before_writing(
     backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch, policy_code: str
@@ -72,13 +72,21 @@ def test_policy_code_contract_rejects_traversal_before_writing(
     )
     docx = MemoryUpload(b"docx")
     pdf = MemoryUpload(b"%PDF-invalid-is-never-read")
-    metadata = json.dumps({"policy_code": policy_code})
+    metadata = json.dumps(
+        {
+            "policy_code": policy_code,
+            "version": "1.0",
+            "approved_at": "2026-07-22T00:00:00+09:00",
+            "effective_at": "2026-07-23T00:00:00+09:00",
+        }
+    )
 
     with pytest.raises(HTTPException) as caught:
         asyncio.run(main.policy_create(JsonRequest({}), metadata, docx, pdf))
 
     assert caught.value.status_code == 422
-    assert caught.value.detail["code"] == "INVALID_POLICY_CODE"
+    assert caught.value.detail["code"] == "VALIDATION_ERROR"
+    assert caught.value.detail["message"] == "policy_code: value format is invalid"
     assert not docx.read_called
     assert not pdf.read_called
     assert list((backend_runtime["data"] / "policies").rglob("*")) == []
@@ -205,7 +213,18 @@ def test_reviewer_credential_rotation_revokes_every_existing_session(
         lambda _request, _required=None: {"id": backend_runtime["admin_id"], "username": "admin", "roles": ["SYSTEM_ADMIN"]},
     )
 
-    result = asyncio.run(main.reviewer_credentials_reset(document_id, JsonRequest({"slot_ids": [slot_id]})))
+    result = asyncio.run(
+        main.reviewer_credentials_reset(
+            document_id,
+            JsonRequest(
+                {
+                    "slot_ids": [slot_id],
+                    "reason": "Regression credential rotation",
+                    "clear_decision": False,
+                }
+            ),
+        )
+    )
 
     assert result["credentials"][0]["slot_id"] == slot_id
     with main.db_connect() as conn:
@@ -218,6 +237,165 @@ def test_reviewer_credential_rotation_revokes_every_existing_session(
     assert all(row["revoked_at"] is not None for row in reviewer_sessions)
     assert internal_revoked_at is None
     assert credential_version == 2
+
+
+def test_request_string_normalization_trims_unicode_edges_but_preserves_passwords() -> None:
+    password = "\u200b\u3000 Exact password with edges \u00a0\ufeff"
+    current_password = "\ufeff Current password \u200b"
+    payload = {
+        "title": "\u200b\u00a0\u3000 監査対象文書 \t\ufeff",
+        "nested": {
+            "reason": "\n\u3000  前後だけ削除し、内部　空白は保持  \u00a0\u200b",
+            "current_password": current_password,
+        },
+        "password": password,
+        "labels": ["\u200b\u3000 ラベルA \ufeff", "\tラベルB\n"],
+    }
+
+    normalized = main.normalize_request_strings(payload)
+
+    assert normalized["title"] == "監査対象文書"
+    assert normalized["nested"]["reason"] == "前後だけ削除し、内部　空白は保持"
+    assert normalized["labels"] == ["ラベルA", "ラベルB"]
+    assert normalized["password"] == password
+    assert normalized["nested"]["current_password"] == current_password
+
+
+def test_json_boundary_trims_username_but_never_password(
+    backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PDFAPP_ENV", "test")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_SECURE", "false")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_NAME", "pdfapp_test_session")
+    monkeypatch.setenv("PDFAPP_REVIEWER_COOKIE_NAME", "pdfapp_test_reviewer")
+    monkeypatch.setenv("PDFAPP_TRUST_PROXY_HEADERS", "false")
+    main._clear_auth_failures("internal:testclient:admin")
+    password = "Temporary-Bootstrap-Password!"
+
+    with TestClient(main.app, base_url="http://127.0.0.1:8080") as client:
+        password_with_edges = client.post(
+            "/api/internal/auth/login",
+            json={"username": "admin", "password": f"\u3000{password}\ufeff"},
+        )
+        username_with_edges = client.post(
+            "/api/internal/auth/login",
+            json={"username": "\u200b\u00a0\u3000admin\ufeff", "password": password},
+        )
+
+    assert password_with_edges.status_code == 401
+    assert password_with_edges.json()["code"] == "AUTH_FAILED"
+    assert password not in password_with_edges.text
+    assert username_with_edges.status_code == 200
+    assert username_with_edges.json()["username"] == "admin"
+
+
+def test_reviewer_access_code_normalizes_supported_copy_paste_variants(
+    backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document_id, slot_id, _ = _insert_reviewer_fixture(backend_runtime)
+    fragment_token = main.b64u(b"R" * 32)
+    canonical_code = "ABCD" * 8
+    with main.tx() as conn:
+        conn.execute(
+            "UPDATE reviewer_slots SET token_digest=?,access_code_hash=?,row_version=row_version+1 WHERE id=?",
+            (
+                main.token_digest(fragment_token, main.token_pepper()),
+                main.ph.hash(canonical_code),
+                slot_id,
+            ),
+        )
+
+    monkeypatch.setenv("PDFAPP_ENV", "test")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_SECURE", "false")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_NAME", "pdfapp_test_session")
+    monkeypatch.setenv("PDFAPP_REVIEWER_COOKIE_NAME", "pdfapp_test_reviewer")
+    monkeypatch.setenv("PDFAPP_TRUST_PROXY_HEADERS", "false")
+    fullwidth_groups = "－".join(
+        "".join(chr(ord(character.lower()) + 0xFEE0) for character in canonical_code[index : index + 4])
+        for index in range(0, len(canonical_code), 4)
+    )
+
+    with TestClient(main.app, base_url="http://127.0.0.1:8080") as client:
+        response = client.post(
+            "/api/reviewer/auth/login",
+            json={
+                "fragment_token": f"\u200b\u3000{fragment_token}\ufeff",
+                "access_code": f"\u200b\u3000{fullwidth_groups}\u00a0\ufeff",
+                "name": "\u3000確認者\u200b",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["document_id"] == document_id
+    with main.db_connect() as conn:
+        bound_name = conn.execute(
+            "SELECT bound_name_normalized FROM reviewer_slots WHERE id=?",
+            (slot_id,),
+        ).fetchone()[0]
+    assert bound_name == "確認者"
+
+
+@pytest.mark.parametrize("invalid_code", ["A" * 31 + "0", "A" * 33])
+def test_reviewer_access_code_rejects_invalid_character_or_length_without_reflection(
+    backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch, invalid_code: str
+) -> None:
+    monkeypatch.setenv("PDFAPP_ENV", "test")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_SECURE", "false")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_NAME", "pdfapp_test_session")
+    monkeypatch.setenv("PDFAPP_REVIEWER_COOKIE_NAME", "pdfapp_test_reviewer")
+    monkeypatch.setenv("PDFAPP_TRUST_PROXY_HEADERS", "false")
+
+    with TestClient(main.app, base_url="http://127.0.0.1:8080") as client:
+        response = client.post(
+            "/api/reviewer/auth/login",
+            json={
+                "fragment_token": main.b64u(b"R" * 32),
+                "access_code": invalid_code,
+                "name": "確認者",
+            },
+        )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "INVALID_ACCESS_CODE"
+    assert invalid_code not in response.text
+
+
+def test_document_multipart_invalid_metadata_returns_400_before_reading_file(
+    backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        main,
+        "current_internal_user",
+        lambda _request, _required=None: {"id": backend_runtime["admin_id"], "username": "admin", "roles": ["SYSTEM_ADMIN"]},
+    )
+    pdf = MemoryUpload(main.make_blank_pdf("must not be read"))
+
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(main.documents_create(JsonRequest({}), "{not-json", pdf))
+
+    assert caught.value.status_code == 400
+    assert caught.value.detail["code"] == "INVALID_JSON"
+    assert not pdf.read_called
+
+
+def test_policy_multipart_invalid_metadata_returns_400_before_reading_files(
+    backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        main,
+        "current_internal_user",
+        lambda _request, _required=None: {"id": backend_runtime["admin_id"], "username": "admin", "roles": ["SYSTEM_ADMIN"]},
+    )
+    docx = MemoryUpload(b"docx")
+    pdf = MemoryUpload(b"%PDF-policy")
+
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(main.policy_create(JsonRequest({}), "[not-json", docx, pdf))
+
+    assert caught.value.status_code == 400
+    assert caught.value.detail["code"] == "INVALID_JSON"
+    assert not docx.read_called
+    assert not pdf.read_called
 
 
 def test_users_patch_stale_row_version_cannot_change_roles_or_user(
@@ -270,6 +448,15 @@ def test_openapi_boundary_and_step_up_password_are_enforced(
         assert malformed.status_code == 422
         assert malformed.json()["code"] == "VALIDATION_ERROR"
 
+        short_password = "Secret-10!"
+        invalid_login = client.post(
+            "/api/internal/auth/login",
+            json={"username": "admin", "password": short_password},
+        )
+        assert invalid_login.status_code == 422
+        assert invalid_login.json()["message"] == "password: value is shorter than the allowed minimum"
+        assert short_password not in invalid_login.text
+
         login = client.post(
             "/api/internal/auth/login",
             json={"username": "admin", "password": "Temporary-Bootstrap-Password!"},
@@ -302,6 +489,42 @@ def test_openapi_boundary_and_step_up_password_are_enforced(
         )
         assert created.status_code == 201
         assert created.json()["username"] == "step-up-user"
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "A" * 42,
+        "A" * 44,
+        "A" * 42 + "+",
+    ],
+)
+def test_reviewer_validation_never_reflects_secret_input(
+    backend_runtime: dict[str, Any], monkeypatch: pytest.MonkeyPatch, token: str
+) -> None:
+    monkeypatch.setenv("PDFAPP_ENV", "test")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_SECURE", "false")
+    monkeypatch.setenv("PDFAPP_SESSION_COOKIE_NAME", "pdfapp_test_session")
+    monkeypatch.setenv("PDFAPP_REVIEWER_COOKIE_NAME", "pdfapp_test_reviewer")
+    monkeypatch.setenv("PDFAPP_TRUST_PROXY_HEADERS", "false")
+
+    with TestClient(main.app, base_url="http://127.0.0.1:8080") as client:
+        response = client.post(
+            "/api/reviewer/auth/login",
+            json={
+                "fragment_token": token,
+                "access_code": "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567",
+                "name": "確認者",
+            },
+        )
+
+    assert response.status_code == 422
+    problem = response.json()
+    assert problem["code"] == "VALIDATION_ERROR"
+    assert problem["message"] == "fragment_token: value format is invalid"
+    assert token not in response.text
+    assert "^[A-Za-z0-9_-]{43}$" not in response.text
+    assert "does not match" not in response.text
 
 
 def test_pdf_export_embeds_japanese_text() -> None:

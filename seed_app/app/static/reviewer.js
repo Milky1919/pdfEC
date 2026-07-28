@@ -1,9 +1,14 @@
 (() => {
   "use strict";
 
-  const { ApiError, api, errorMessage, forgetCsrf, formatDate, setBusy, toast } = window.PDFAPP;
+  const {
+    ApiError, api, clearFieldValidity, errorMessage, forgetCsrf, formatDate,
+    normalizeTextField, reportError, setBusy, setFieldValidity, toast,
+  } = window.PDFAPP;
   const $ = (selector) => document.querySelector(selector);
-  const state = { fragmentToken: "", session: null, pdfUrl: "", refreshTimer: 0 };
+  const REVIEWER_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+  const ACCESS_CODE_PATTERN = /^[A-Z2-7]{32}$/;
+  const state = { fragmentToken: "", fragmentTokenInvalid: false, session: null, pdfUrl: "", refreshTimer: 0 };
 
   document.addEventListener("DOMContentLoaded", init);
 
@@ -16,7 +21,15 @@
   function captureFragmentToken() {
     const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
     const params = new URLSearchParams(raw);
-    state.fragmentToken = params.get("token") || "";
+    const token = (params.get("token") || "").replace(/^[\s\u200b\ufeff]+|[\s\u200b\ufeff]+$/gu, "");
+    state.fragmentToken = REVIEWER_TOKEN_PATTERN.test(token) ? token : "";
+    state.fragmentTokenInvalid = Boolean(token) && !state.fragmentToken;
+    if (state.fragmentTokenInvalid) {
+      reportError(
+        new ApiError("確認用URLの形式が正しくありません。", 0, "INVALID_REVIEWER_LINK", "", { path: "/reviewer" }),
+        { operation: "reviewer_link" },
+      );
+    }
     if (window.location.hash) history.replaceState(null, document.title, `${window.location.pathname}${window.location.search}`);
     updateTokenStatus();
   }
@@ -24,7 +37,8 @@
   function updateTokenStatus() {
     const hasToken = Boolean(state.fragmentToken);
     $("#token-ready").hidden = !hasToken;
-    $("#token-missing").hidden = hasToken;
+    $("#token-missing").hidden = hasToken || state.fragmentTokenInvalid;
+    $("#token-invalid").hidden = !state.fragmentTokenInvalid;
     $("#reviewer-login-button").disabled = !hasToken;
   }
 
@@ -36,15 +50,45 @@
     $("#decision-cancel").addEventListener("click", revokeDecision);
     $("#review-refresh").addEventListener("click", refreshSession);
     $("#review-logout").addEventListener("click", logout);
+    $("#pdf-download").addEventListener("click", (event) => openReviewerPdf(event.currentTarget, "/api/reviewer/pdf"));
+    $("#signed-download").addEventListener("click", (event) => openReviewerPdf(event.currentTarget, "/api/reviewer/signed-pdf", "signed-document.pdf"));
     window.addEventListener("pagehide", cleanupPdf);
   }
 
   function formatAccessCode(event) {
     const input = event.currentTarget;
     const cursorAtEnd = input.selectionStart === input.value.length;
-    const raw = input.value.toUpperCase().replace(/[^A-Z2-7]/g, "").slice(0, 32);
-    input.value = raw.match(/.{1,4}/g)?.join("-") || "";
-    if (cursorAtEnd) input.setSelectionRange(input.value.length, input.value.length);
+    const normalized = input.value
+      .normalize("NFKC")
+      .replace(/^[\s\u200b\ufeff]+|[\s\u200b\ufeff]+$/gu, "")
+      .toUpperCase();
+    const compact = normalized.replace(/[\s\u200b\ufeff-]/gu, "");
+    const invalidCharacter = /[^A-Z2-7]/.test(compact);
+    const message = accessCodeValidationMessage(compact, invalidCharacter);
+    clearFieldValidity(input);
+    if (!invalidCharacter && compact.length <= 32) {
+      input.value = compact.match(/.{1,4}/g)?.join("-") || "";
+      if (cursorAtEnd) input.setSelectionRange(input.value.length, input.value.length);
+    } else {
+      input.value = normalized;
+    }
+    if (message) {
+      const likelyPasteMistake = invalidCharacter || compact.length >= 31 || event.inputType === "insertFromPaste";
+      setFieldValidity(input, message, { show: likelyPasteMistake });
+    }
+  }
+
+  function accessCodeValidationMessage(compact, invalidCharacter = /[^A-Z2-7]/.test(compact)) {
+    if (invalidCharacter) {
+      return "アクセスコードに使用できない文字があります。英字A～Zと数字2～7だけを入力してください。";
+    }
+    if (compact.length < 32) {
+      return `アクセスコードは英数字32文字（4文字×8組）です。現在${compact.length}文字です。あと${32 - compact.length}文字入力してください。`;
+    }
+    if (compact.length > 32) {
+      return `アクセスコードに余分な文字があります。現在${compact.length}文字で、${compact.length - 32}文字多い状態です。`;
+    }
+    return "";
   }
 
   async function restoreSession() {
@@ -63,13 +107,26 @@
   async function login(event) {
     event.preventDefault();
     if (!state.fragmentToken) {
-      $("#reviewer-login-error").textContent = "確認用URLを省略せずに開き直してください。";
+      $("#reviewer-login-error").textContent = state.fragmentTokenInvalid
+        ? "確認用URLの形式が正しくありません。発行元から受け取った最新のURLを、省略や追記をせずに開いてください。"
+        : "確認用URLを省略せずに開き直してください。";
       $("#reviewer-login-error").hidden = false;
       return;
     }
     const form = event.currentTarget;
     const button = $("#reviewer-login-button");
     const errorBox = $("#reviewer-login-error");
+    const accessCode = form.access_code.value.normalize("NFKC").toUpperCase().replace(/[\s\u200b\ufeff-]/gu, "");
+    const codeMessage = accessCodeValidationMessage(accessCode);
+    if (codeMessage || !ACCESS_CODE_PATTERN.test(accessCode)) {
+      setFieldValidity(form.access_code, codeMessage || "アクセスコードの形式が正しくありません。", { show: true });
+      errorBox.hidden = false;
+      errorBox.textContent = codeMessage || "アクセスコードの形式が正しくありません。";
+      form.access_code.focus();
+      return;
+    }
+    clearFieldValidity(form.access_code);
+    const reviewerName = normalizeTextField(form.name);
     errorBox.hidden = true;
     setBusy(button, true, "確認中…");
     try {
@@ -78,20 +135,34 @@
         kind: "reviewer",
         body: {
           fragment_token: state.fragmentToken,
-          access_code: form.access_code.value,
-          name: form.name.value.trim(),
+          access_code: accessCode,
+          name: reviewerName,
         },
       });
       state.fragmentToken = "";
+      state.fragmentTokenInvalid = false;
       form.access_code.value = "";
       showWorkspace(session);
     } catch (error) {
-      errorBox.textContent = errorMessage(error);
+      errorBox.textContent = reviewerLoginError(error);
       errorBox.hidden = false;
     } finally {
       setBusy(button, false);
       if (!state.session) updateTokenStatus();
     }
+  }
+
+  function reviewerLoginError(error) {
+    reportError(error, { operation: "reviewer_login" });
+    if (!(error instanceof ApiError)) return errorMessage(error);
+    const inquiry = error.correlationId ? ` 問い合わせID: ${error.correlationId}` : "";
+    if (error.code === "AUTH_FAILED") {
+      return `確認用URLまたはアクセスコードが一致しません。URLが古い、または資格情報が再発行されている場合は、発行元へ最新のURLとコードを依頼してください。${inquiry}`;
+    }
+    if (error.code === "VALIDATION_ERROR") {
+      return `確認用URL、アクセスコード、またはお名前の形式が正しくありません。入力内容を確認してください。${inquiry}`;
+    }
+    return errorMessage(error);
   }
 
   function showLogin() {
@@ -152,6 +223,44 @@
     state.pdfUrl = "";
     const frame = $("#pdf-frame");
     if (frame) frame.removeAttribute("src");
+  }
+
+  async function openReviewerPdf(button, path, filename = "") {
+    const previewWindow = filename ? null : window.open("about:blank", "_blank");
+    if (previewWindow) {
+      previewWindow.opener = null;
+      previewWindow.document.title = "PDFを読み込んでいます";
+      previewWindow.document.body.textContent = "PDFを安全に読み込んでいます…";
+    }
+    setBusy(button, true, "取得中…");
+    try {
+      const blob = await api(path, { kind: "reviewer", responseType: "blob" });
+      const objectUrl = URL.createObjectURL(blob);
+      if (filename) {
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      } else if (previewWindow) {
+        previewWindow.location.replace(objectUrl);
+      } else {
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.target = "_blank";
+        link.rel = "noopener";
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    } catch (error) {
+      if (previewWindow && !previewWindow.closed) previewWindow.close();
+      showError(error);
+    } finally {
+      setBusy(button, false);
+    }
   }
 
   async function registerDecision() {

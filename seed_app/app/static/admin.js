@@ -2,12 +2,14 @@
   "use strict";
 
   const {
-    ApiError, api, clear, copyText, downloadText, el, errorMessage, forgetCsrf,
-    formatDate, formatMoney, kindLabel, setBusy, shorten, statusLabel, toast, toIso,
+    ApiError, api, clear, clearFieldValidity, copyText, downloadText, el, errorMessage, forgetCsrf,
+    formatDate, formatMoney, kindLabel, requestReason, setBusy, setFieldValidity,
+    shorten, statusLabel, toast, toIso,
   } = window.PDFAPP;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const ROLE_LABELS = {
     SYSTEM_ADMIN: "システム管理",
     RECORDS_MANAGER: "文書管理",
@@ -44,6 +46,8 @@
     $("#menu-button").addEventListener("click", toggleMenu);
     $("#search-form").addEventListener("submit", searchDocuments);
     $("#search-form").addEventListener("reset", () => window.setTimeout(() => loadDocuments(), 0));
+    $("#search-date-from").addEventListener("input", () => clearFieldValidity($("#search-date-to")));
+    $("#search-date-to").addEventListener("input", () => clearFieldValidity($("#search-date-to")));
     $("#refresh-documents").addEventListener("click", () => loadDocuments());
     $("#record-kind").addEventListener("change", updateTransactionRequirement);
     $("#upload-form").addEventListener("submit", uploadDocument);
@@ -60,6 +64,8 @@
     $("#integrity-operation-form").addEventListener("submit", runIntegrityOperation);
     $("#execute-change-form").addEventListener("submit", executeChangeOperation);
     $("#password-form").addEventListener("submit", changeOwnPassword);
+    $("#new-password-self").addEventListener("input", () => clearFieldValidity($("#confirm-password-self")));
+    $("#confirm-password-self").addEventListener("input", () => clearFieldValidity($("#confirm-password-self")));
     $("#action-form").addEventListener("submit", submitAction);
     $$('[data-close-dialog]').forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
     $$('dialog').forEach((dialog) => dialog.addEventListener("click", (event) => {
@@ -237,7 +243,10 @@
     }
     setBusy(button, true, "検査中…");
     try {
-      const data = await api(`/api/internal/documents/${encodeURIComponent(form.document_id.value.trim())}/integrity-checks`, { method: "POST", body: { artifact_types: artifactTypes } });
+      const data = await api(`/api/internal/documents/${encodeURIComponent(form.document_id.value.trim())}/integrity-checks`, {
+        method: "POST",
+        body: { artifact_types: artifactTypes, reason: form.reason.value.trim() },
+      });
       renderOperationResult(target, `${kindLabel(data.artifact_type)}: ${statusLabel(data.outcome)} / 検査日時: ${formatDate(data.checked_at)}`, !["pass", "match"].includes(data.outcome));
       toast("完全性検査を実行しました。");
     } catch (error) {
@@ -281,14 +290,22 @@
     let currentPassword = form.current_password.value;
     let newPassword = form.new_password.value;
     let confirmation = form.confirm_password.value;
+    clearFieldValidity(form.new_password);
+    clearFieldValidity(form.confirm_password);
     if (newPassword.length < 16) {
-      errorBox.textContent = "新しいパスワードは16文字以上にしてください。";
+      const message = `新しいパスワードは16文字以上にしてください。現在${newPassword.length}文字です。`;
+      setFieldValidity(form.new_password, message);
+      errorBox.textContent = message;
       errorBox.hidden = false;
+      form.new_password.reportValidity();
       return;
     }
     if (newPassword !== confirmation) {
-      errorBox.textContent = "新しいパスワードと確認入力が一致しません。";
+      const message = "新しいパスワードと確認入力が一致しません。入力し直してください。";
+      setFieldValidity(form.confirm_password, message);
+      errorBox.textContent = message;
       errorBox.hidden = false;
+      form.confirm_password.reportValidity();
       return;
     }
     setBusy(button, true, "変更中…");
@@ -328,6 +345,14 @@
 
   function searchDocuments(event) {
     event.preventDefault();
+    const form = event.currentTarget;
+    const dateTo = form.transaction_date_to;
+    clearFieldValidity(dateTo);
+    if (form.transaction_date_from.value && dateTo.value && form.transaction_date_from.value > dateTo.value) {
+      setFieldValidity(dateTo, "取引日の終了日は開始日以降にしてください。");
+      dateTo.reportValidity();
+      return;
+    }
     loadDocuments(buildSearch());
   }
 
@@ -579,8 +604,41 @@
     return el("section", { className: "detail-section" }, el("h3", { text: title }), ...children);
   }
 
-  function downloadLink(label, href) {
-    return el("a", { className: "button secondary small", href, target: "_blank", rel: "noopener", text: label });
+  function downloadLink(label, href, filename = "") {
+    const button = el("button", { className: "button secondary small", type: "button", text: label });
+    button.addEventListener("click", async () => {
+      const previewWindow = filename ? null : window.open("about:blank", "_blank");
+      if (previewWindow) {
+        previewWindow.opener = null;
+        previewWindow.document.title = "PDFを読み込んでいます";
+        previewWindow.document.body.textContent = "PDFを安全に読み込んでいます…";
+      }
+      setBusy(button, true, "取得中…");
+      try {
+        const blob = await api(href, { responseType: "blob" });
+        const objectUrl = URL.createObjectURL(blob);
+        if (filename) {
+          const anchor = el("a", { href: objectUrl, download: filename });
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+        } else if (previewWindow) {
+          previewWindow.location.replace(objectUrl);
+        } else {
+          const anchor = el("a", { href: objectUrl, target: "_blank", rel: "noopener" });
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      } catch (error) {
+        if (previewWindow && !previewWindow.closed) previewWindow.close();
+        showError(error);
+      } finally {
+        setBusy(button, false);
+      }
+    });
+    return button;
   }
 
   function hashNode(hash) {
@@ -732,11 +790,21 @@
     if (hasRole("SYSTEM_ADMIN", "RECORDS_MANAGER", "AUDITOR", "OPERATOR")) {
       const run = el("button", { className: "button primary small", type: "button", text: "完全性検査を実行" });
       run.addEventListener("click", async () => {
+        const reason = await requestReason({
+          title: "完全性検査を実行",
+          description: "この検査を実行する理由を記録します。",
+          minLength: 3,
+          confirmLabel: "検査する",
+        });
+        if (reason === null) return;
         setBusy(run, true, "検査中…");
         try {
           const artifactTypes = ["original_pdf"];
           if (current?.signed_sha256) artifactTypes.push("signed_pdf");
-          await api(`/api/internal/documents/${encodeURIComponent(doc.document_id)}/integrity-checks`, { method: "POST", body: { artifact_types: artifactTypes } });
+          await api(`/api/internal/documents/${encodeURIComponent(doc.document_id)}/integrity-checks`, {
+            method: "POST",
+            body: { artifact_types: artifactTypes, reason },
+          });
           toast("完全性検査を実行しました。");
           await openDocument(doc.document_id);
         } catch (error) { showError(error); }
@@ -761,15 +829,51 @@
     if (!credentials.length) {
       section.append(el("p", { className: "muted", text: "資格情報は登録・再発行直後だけ表示されます。必要な場合は、登録時に保存したスロットIDを指定して再発行してください。" }));
       if (hasRole("SYSTEM_ADMIN", "RECORDS_MANAGER")) {
-        const form = el("form", { className: "inline-card" });
-        const input = el("input", { required: true, placeholder: "スロットID（複数はカンマ区切り）", attrs: { "aria-label": "再発行するスロットID" } });
+        const form = el("form", { className: "form-card compact" });
+        const input = el("textarea", {
+          required: true,
+          rows: 2,
+          placeholder: "スロットID（複数はカンマまたは改行で区切る）",
+          attrs: { "aria-label": "再発行するスロットID" },
+        });
+        const reason = el("textarea", {
+          required: true,
+          minLength: 10,
+          maxLength: 1000,
+          rows: 3,
+          placeholder: "10文字以上で再発行理由を入力",
+          attrs: { "aria-label": "資格情報を再発行する理由" },
+        });
+        const clearDecision = el("input", { type: "checkbox" });
+        const clearDecisionLabel = el("label", { className: "checkbox-line" },
+          clearDecision,
+          el("span", {}, el("strong", { text: "既存のOK判定も取り消す" }), "（署名処理の開始前のみ選択できます）"),
+        );
         const button = el("button", { className: "button secondary", type: "submit", text: "資格情報を再発行" });
-        form.append(el("div", { className: "field grow" }, input), button);
+        input.addEventListener("input", () => clearFieldValidity(input));
+        form.append(
+          fieldNode("再発行するスロットID", input),
+          fieldNode("再発行理由", reason),
+          clearDecisionLabel,
+          el("p", { className: "field-help", text: "再発行すると、指定した確認者の以前のURLとアクセスコードは直ちに無効になります。" }),
+          el("div", { className: "align-right" }, button),
+        );
         form.addEventListener("submit", async (event) => {
           event.preventDefault();
-          const slotIds = input.value.split(",").map((value) => value.trim()).filter(Boolean);
-          if (!slotIds.length || !window.confirm("指定した確認者の以前のURLとコードは無効になります。再発行しますか？")) return;
-          await reissueCredentials(doc.document_id, slotIds, button);
+          clearFieldValidity(input);
+          const enteredIds = input.value.split(/[,、\n]/u).map((value) => value.trim()).filter(Boolean);
+          const invalidId = enteredIds.find((value) => !UUID_PATTERN.test(value));
+          if (!enteredIds.length || invalidId) {
+            setFieldValidity(input, "スロットIDの形式が正しくありません。表示された36文字のIDを省略せず、カンマまたは改行で区切って入力してください。");
+            input.reportValidity();
+            return;
+          }
+          const slotIds = [...new Set(enteredIds.map((value) => value.toLowerCase()))];
+          const confirmation = clearDecision.checked
+            ? "以前のURLとコードを無効にし、既存のOK判定も取り消します。署名処理の開始後は実行できません。続行しますか？"
+            : "以前のURLとコードを無効にして再発行します。既存のOK判定は維持されます。続行しますか？";
+          if (!window.confirm(confirmation)) return;
+          await reissueCredentials(doc.document_id, slotIds, reason.value.trim(), clearDecision.checked, button);
         });
         section.append(form);
       }
@@ -788,10 +892,13 @@
     return section;
   }
 
-  async function reissueCredentials(documentId, slotIds, button) {
+  async function reissueCredentials(documentId, slotIds, reason, clearDecision, button) {
     setBusy(button, true, "再発行中…");
     try {
-      const data = await api(`/api/internal/documents/${encodeURIComponent(documentId)}/reviewer-credentials`, { method: "POST", body: { slot_ids: slotIds } });
+      const data = await api(`/api/internal/documents/${encodeURIComponent(documentId)}/reviewer-credentials`, {
+        method: "POST",
+        body: { slot_ids: slotIds, reason, clear_decision: clearDecision },
+      });
       state.credentialsByDocument.set(documentId, data.credentials || []);
       toast("資格情報を再発行しました。以前の資格情報は無効です。");
       await openDocument(documentId);
@@ -826,9 +933,13 @@
     state.pendingAction = { kind: `hold_${mode}`, id: documentId, holdId };
     $("#action-dialog-title").textContent = mode === "place" ? "Legal Holdを設定" : "Legal Holdを解除";
     $("#action-submit").textContent = mode === "place" ? "設定する" : "解除する";
-    $("#action-reason").value = "";
+    const reason = $("#action-reason");
+    clearFieldValidity(reason);
+    reason.value = "";
+    reason.minLength = 10;
+    $("#action-reason-help").textContent = "前後の空白を除いて10文字以上で具体的な理由を入力してください。";
     $("#action-dialog").showModal();
-    $("#action-reason").focus();
+    reason.focus();
   }
 
   function renderChangeRequestSection(doc, currentMeta) {
@@ -847,12 +958,17 @@
     const metaFields = el("fieldset", { className: "role-picker span-2" }, el("legend", { text: "訂正後の取引項目" }));
     const metaInputs = {
       transaction_date: el("input", { type: "date", value: tx.transaction_date || "" }),
-      amount_minor: el("input", { type: "number", value: tx.amount_minor ?? "" }),
-      currency: el("input", { value: tx.currency || "JPY", maxLength: 3 }),
-      counterparty: el("input", { value: tx.counterparty || "" }),
-      document_type: el("input", { value: tx.document_type || "" }),
+      amount_minor: el("input", { type: "number", value: tx.amount_minor ?? "", min: 0, step: 1 }),
+      currency: el("input", {
+        value: tx.currency || "JPY",
+        maxLength: 3,
+        pattern: "[A-Za-z]{3}",
+        dataset: { validationMessage: "通貨は JPY のような半角英字3文字で入力してください。" },
+      }),
+      counterparty: el("input", { value: tx.counterparty || "", maxLength: 300 }),
+      document_type: el("input", { value: tx.document_type || "", maxLength: 100 }),
       direction: el("select", {}, el("option", { value: "received", text: "受領" }), el("option", { value: "issued", text: "発行" })),
-      slip_number: el("input", { value: tx.slip_number || "" }),
+      slip_number: el("input", { value: tx.slip_number || "", maxLength: 100 }),
     };
     metaInputs.direction.value = tx.direction || "received";
     [["取引日", "transaction_date"], ["金額", "amount_minor"], ["通貨", "currency"], ["取引先", "counterparty"], ["書類種別", "document_type"], ["区分", "direction"], ["伝票番号", "slip_number"]].forEach(([label, key]) => metaFields.append(fieldNode(label, metaInputs[key])));
@@ -976,9 +1092,13 @@
     state.pendingAction = { kind, id: item.id, rowVersion: item.row_version };
     $("#action-dialog-title").textContent = labels[kind];
     $("#action-submit").textContent = kind === "reject" || kind === "cancel" ? "確定する" : "実行する";
-    $("#action-reason").value = "";
+    const reason = $("#action-reason");
+    clearFieldValidity(reason);
+    reason.value = "";
+    reason.minLength = 3;
+    $("#action-reason-help").textContent = "前後の空白を除いて3文字以上で具体的な理由を入力してください。";
     $("#action-dialog").showModal();
-    $("#action-reason").focus();
+    reason.focus();
   }
 
   async function submitAction(event) {
@@ -1034,7 +1154,9 @@
       }
       target.append(simpleTable(["形式", "状態", "有効期限", "照合値", "ファイル"], data.items, (item) => [
         kindLabel(item.export_kind), statusBadge(item.state), formatDate(item.expires_at), hashNode(item.query_sha256),
-        item.state === "succeeded" ? downloadLink("ダウンロード", `/api/internal/exports/${encodeURIComponent(item.id)}/download`) : "—",
+        item.state === "succeeded"
+          ? downloadLink("ダウンロード", `/api/internal/exports/${encodeURIComponent(item.id)}/download`, `pdfapp-export.${({ search_csv: "csv", search_json: "json", search_pdf: "pdf", evidence_zip: "zip" })[item.export_kind] || "bin"}`)
+          : "—",
       ]).firstChild);
     } catch (error) { clear(target); showError(error); }
   }
@@ -1052,8 +1174,8 @@
         const flags = el("div", { className: "card-flags" });
         if (item.active) flags.append(el("span", { className: "badge success", text: "有効版" }));
         const actions = el("div", { className: "detail-actions" },
-          downloadLink("PDF", `/api/internal/policies/${encodeURIComponent(item.id)}/download?format=pdf`),
-          downloadLink("DOCX", `/api/internal/policies/${encodeURIComponent(item.id)}/download?format=docx`),
+          downloadLink("PDF", `/api/internal/policies/${encodeURIComponent(item.id)}/download?format=pdf`, "policy.pdf"),
+          downloadLink("DOCX", `/api/internal/policies/${encodeURIComponent(item.id)}/download?format=docx`, "policy.docx"),
         );
         if (!item.active && hasRole("SYSTEM_ADMIN")) {
           const activate = el("button", { className: "button primary small", type: "button", text: "有効化" });
@@ -1086,9 +1208,19 @@
   }
 
   async function activatePolicy(id, button) {
-    if (!window.confirm("この版を有効な規程として設定しますか？")) return;
+    const reason = await requestReason({
+      title: "規程を有効化",
+      description: "この版を有効な規程へ切り替える理由を記録します。",
+      minLength: 10,
+      confirmLabel: "有効化する",
+    });
+    if (reason === null) return;
     setBusy(button, true, "有効化中…");
-    try { await api(`/api/internal/policies/${encodeURIComponent(id)}/activate`, { method: "POST", body: {} }); toast("有効な規程を切り替えました。"); await loadPolicies(); }
+    try {
+      await api(`/api/internal/policies/${encodeURIComponent(id)}/activate`, { method: "POST", body: { reason } });
+      toast("有効な規程を切り替えました。");
+      await loadPolicies();
+    }
     catch (error) { showError(error); }
     finally { setBusy(button, false); }
   }

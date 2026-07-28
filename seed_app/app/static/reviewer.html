@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#14324a">
   <title>PDF確認 | PDF電子証明</title>
-  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260722-share1">
-  <script src="/static/common.js?v=3.2.0-20260722-share1" defer></script>
-  <script src="/static/reviewer.js?v=3.2.0-20260722-share1" defer></script>
+  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260727-input1">
+  <script src="/static/common.js?v=3.2.0-20260727-input1" defer></script>
+  <script src="/static/reviewer.js?v=3.2.0-20260727-input1" defer></script>
 </head>
 <body class="reviewer-body">
   <a class="skip-link" href="#reviewer-main">本文へ移動</a>
@@ -34,11 +34,13 @@
       <section class="auth-card review-auth" aria-label="確認者ログイン">
         <div id="token-ready" class="token-status ok" hidden><span aria-hidden="true">✓</span><span><strong>確認用URLを認識しました</strong><small>続けてアクセスコードを入力してください。</small></span></div>
         <div id="token-missing" class="token-status warning" hidden><span aria-hidden="true">!</span><span><strong>確認用URLが不足しています</strong><small>受け取ったURLを省略せずに開き直してください。</small></span></div>
+        <div id="token-invalid" class="token-status warning" hidden><span aria-hidden="true">!</span><span><strong>確認用URLの形式が正しくありません</strong><small>URLが途中で切れているか、余分な文字が付いています。発行元から受け取った最新のURLをそのまま開いてください。</small></span></div>
         <form id="reviewer-login-form" class="stack-form">
           <label for="reviewer-code">アクセスコード</label>
-          <input id="reviewer-code" name="access_code" autocomplete="one-time-code" inputmode="text" placeholder="XXXX-XXXX-…" required>
+          <input id="reviewer-code" name="access_code" autocomplete="one-time-code" inputmode="text" placeholder="XXXX-XXXX-…" aria-describedby="reviewer-code-help" required>
+          <p id="reviewer-code-help" class="field-help">英数字32文字（4文字×8組）。前後の空白は自動的に取り除きます。</p>
           <label for="reviewer-name">お名前</label>
-          <input id="reviewer-name" name="name" autocomplete="name" maxlength="200" required>
+          <input id="reviewer-name" name="name" autocomplete="name" maxlength="100" required>
           <p class="field-help">初回ログイン時に確認者名として記録され、以後は同じお名前が必要です。</p>
           <button id="reviewer-login-button" class="button primary full" type="submit">PDFを確認する</button>
         </form>
@@ -58,7 +60,7 @@
       </div>
       <div class="review-content-grid">
         <section class="pdf-panel" aria-labelledby="pdf-heading">
-          <div class="panel-heading"><h2 id="pdf-heading">原本PDF</h2><a id="pdf-download" class="button secondary small" href="/api/reviewer/pdf" download>別画面で開く</a></div>
+          <div class="panel-heading"><h2 id="pdf-heading">原本PDF</h2><button id="pdf-download" class="button secondary small" type="button">別画面で開く</button></div>
           <div id="pdf-loading" class="pdf-placeholder"><span class="spinner" aria-hidden="true"></span>PDFを読み込んでいます</div>
           <iframe id="pdf-frame" class="pdf-frame" title="確認対象の原本PDF" hidden></iframe>
           <div id="pdf-error" class="empty-state" hidden><strong>PDFを表示できませんでした</strong><span>状態を更新するか、別画面で開いてください。</span></div>
@@ -77,7 +79,7 @@
             <p>全員の確認後、組織の証明書でPDFに署名されます。</p>
             <button id="decision-cancel" class="button secondary full" type="button">OKを取り消す</button>
           </div>
-          <a id="signed-download" class="button success full" href="/api/reviewer/signed-pdf" download hidden>署名済みPDFをダウンロード</a>
+          <button id="signed-download" class="button success full" type="button" hidden>署名済みPDFをダウンロード</button>
         </aside>
       </div>
     </section>

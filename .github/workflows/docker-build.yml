@@ -11,6 +11,7 @@ permissions:
 
 env:
   IMAGE_NAME: pdfapp-complete
+  TEST_IMAGE_NAME: pdfapp-complete-test
   IMAGE_TAG: "3.2.0"
 
 jobs:
@@ -31,21 +32,27 @@ jobs:
       - name: Build image
         run: |
           docker build --pull=false -f docker/Dockerfile -t "${IMAGE_NAME}:${IMAGE_TAG}" .
+          docker build --pull=false \
+            --build-arg "RUNTIME_IMAGE=${IMAGE_NAME}:${IMAGE_TAG}" \
+            -f docker/Dockerfile.test \
+            -t "${TEST_IMAGE_NAME}:${IMAGE_TAG}" \
+            .
           mkdir -p reports
           docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" > reports/image-inspect.json
           docker image ls --digests "${IMAGE_NAME}"
+          docker image ls --digests "${TEST_IMAGE_NAME}"
 
       - name: Pytest
         run: |
-          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${IMAGE_NAME}:${IMAGE_TAG}" python -m pytest -q --junitxml=reports/junit.xml
+          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${TEST_IMAGE_NAME}:${IMAGE_TAG}" python -m pytest -q --junitxml=reports/junit.xml
 
       - name: Ruff
         run: |
-          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${IMAGE_NAME}:${IMAGE_TAG}" python -m ruff check .
+          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${TEST_IMAGE_NAME}:${IMAGE_TAG}" python -m ruff check .
 
       - name: Mypy
         run: |
-          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${IMAGE_NAME}:${IMAGE_TAG}" python -m mypy src
+          docker run --rm --user 0:0 -w /work -v "$PWD:/work" "${TEST_IMAGE_NAME}:${IMAGE_TAG}" python -m mypy src
 
       - name: Upload reports
         if: always()

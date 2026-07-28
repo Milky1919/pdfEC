@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#14324a">
   <title>PDF電子証明 管理ポータル</title>
-  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260722-share1">
-  <script src="/static/common.js?v=3.2.0-20260722-share1" defer></script>
-  <script src="/static/admin.js?v=3.2.0-20260722-share1" defer></script>
+  <link rel="stylesheet" href="/static/app.css?v=3.2.0-20260727-input1">
+  <script src="/static/common.js?v=3.2.0-20260727-input1" defer></script>
+  <script src="/static/admin.js?v=3.2.0-20260727-input1" defer></script>
 </head>
 <body class="admin-body">
   <a class="skip-link" href="#main-content">本文へ移動</a>
@@ -32,9 +32,9 @@
       <p class="muted">発行された内部ユーザー情報を入力してください。</p>
       <form id="login-form" class="stack-form">
         <label for="login-username">ユーザー名</label>
-        <input id="login-username" name="username" autocomplete="username" required autofocus>
+        <input id="login-username" name="username" autocomplete="username" required maxlength="128" autofocus>
         <label for="login-password">パスワード</label>
-        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256">
         <button class="button primary full" type="submit">ログイン</button>
       </form>
       <p id="login-error" class="form-error" role="alert" hidden></p>
@@ -82,7 +82,7 @@
             <div class="field"><label for="search-status">状態</label><select id="search-status" name="lifecycle_status"><option value="">すべて</option><option value="reviewing">確認中</option><option value="signing">署名中</option><option value="signed">署名済み</option></select></div>
             <div class="field"><label for="search-date-from">取引日（開始）</label><input id="search-date-from" name="transaction_date_from" type="date"></div>
             <div class="field"><label for="search-date-to">取引日（終了）</label><input id="search-date-to" name="transaction_date_to" type="date"></div>
-            <div class="field"><label for="search-counterparty">取引先</label><input id="search-counterparty" name="counterparty" autocomplete="organization"></div>
+            <div class="field"><label for="search-counterparty">取引先</label><input id="search-counterparty" name="counterparty" autocomplete="organization" maxlength="300"></div>
             <div class="filter-actions"><button type="reset" class="button secondary">クリア</button><button type="submit" class="button primary">検索</button></div>
           </form>
           <div class="section-toolbar"><p id="document-count" class="result-count">—</p><button id="refresh-documents" class="button quiet" type="button">更新</button></div>
@@ -108,11 +108,11 @@
               <div class="form-grid">
                 <div class="field"><label for="transaction-date">取引日</label><input id="transaction-date" name="transaction_date" type="date" required></div>
                 <div class="field"><label for="amount-minor">金額（円）</label><input id="amount-minor" name="amount_minor" type="number" min="0" step="1" required inputmode="numeric"></div>
-                <div class="field"><label for="currency">通貨</label><input id="currency" name="currency" value="JPY" maxlength="3" required></div>
-                <div class="field"><label for="counterparty">取引先</label><input id="counterparty" name="counterparty" required autocomplete="organization"></div>
+                <div class="field"><label for="currency">通貨</label><input id="currency" name="currency" value="JPY" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" data-validation-message="通貨は JPY のような半角英字3文字で入力してください。" required></div>
+                <div class="field"><label for="counterparty">取引先</label><input id="counterparty" name="counterparty" required maxlength="300" autocomplete="organization"></div>
                 <div class="field"><label for="document-type">書類種別</label><select id="document-type" name="document_type" required><option value="invoice">請求書</option><option value="receipt">領収書</option><option value="contract">契約書</option><option value="order">注文書</option><option value="other">その他</option></select></div>
                 <div class="field"><label for="direction">区分</label><select id="direction" name="direction" required><option value="received">受領</option><option value="issued">発行</option></select></div>
-                <div class="field span-2"><label for="slip-number">伝票番号（任意）</label><input id="slip-number" name="slip_number"></div>
+                <div class="field span-2"><label for="slip-number">伝票番号（任意）</label><input id="slip-number" name="slip_number" maxlength="100"></div>
               </div>
             </fieldset>
             <div class="form-footer"><p>登録すると確認者ごとのURLとアクセスコードを発行します。</p><button type="submit" class="button primary">登録して資格情報を発行</button></div>
@@ -143,7 +143,7 @@
               <p>失敗・停止した署名ジョブを文書IDで再投入します。</p>
               <form id="signing-retry-form" class="stack-form">
                 <label for="retry-document-id">文書ID</label>
-                <input id="retry-document-id" name="document_id" autocomplete="off" required placeholder="UUID">
+                <input id="retry-document-id" name="document_id" autocomplete="off" required placeholder="UUID" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" data-validation-message="文書IDはハイフンを含む正しいUUIDを入力してください。">
                 <label for="retry-document-row-version">文書の行バージョン</label>
                 <input id="retry-document-row-version" name="document_row_version" type="number" min="1" step="1" required>
                 <label for="retry-signing-reason">再試行理由</label>
@@ -157,11 +157,13 @@
               <p>保存ファイルを再計算し、登録済みSHA-256と照合します。</p>
               <form id="integrity-operation-form" class="stack-form">
                 <label for="integrity-document-id">文書ID</label>
-                <input id="integrity-document-id" name="document_id" autocomplete="off" required placeholder="UUID">
+                <input id="integrity-document-id" name="document_id" autocomplete="off" required placeholder="UUID" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" data-validation-message="文書IDはハイフンを含む正しいUUIDを入力してください。">
                 <fieldset class="role-picker"><legend>検査対象</legend>
                   <label><input type="checkbox" name="artifact_types" value="original_pdf" checked> 原本PDF</label>
                   <label><input type="checkbox" name="artifact_types" value="signed_pdf"> 署名済みPDF</label>
                 </fieldset>
+                <label for="integrity-operation-reason">検査理由</label>
+                <textarea id="integrity-operation-reason" name="reason" rows="3" minlength="3" maxlength="1000" required placeholder="例：定期点検"></textarea>
                 <button class="button primary" type="submit">完全性を検査</button>
               </form>
               <div id="integrity-operation-result" class="operations-result" role="status" aria-live="polite" hidden></div>
@@ -171,7 +173,7 @@
               <p>承認済み申請のIDと最新の行バージョンを指定します。</p>
               <form id="execute-change-form" class="stack-form">
                 <label for="execute-request-id">変更申請ID</label>
-                <input id="execute-request-id" name="request_id" autocomplete="off" required placeholder="UUID">
+                <input id="execute-request-id" name="request_id" autocomplete="off" required placeholder="UUID" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" data-validation-message="変更申請IDはハイフンを含む正しいUUIDを入力してください。">
                 <label for="execute-row-version">行バージョン</label>
                 <input id="execute-row-version" name="row_version" type="number" min="1" step="1" required>
                 <label for="execute-reason">実行理由</label>
@@ -198,8 +200,8 @@
           <details id="policy-create-panel" class="disclosure-card" data-roles="SYSTEM_ADMIN,RECORDS_MANAGER">
             <summary>規程の新しい版を登録</summary>
             <form id="policy-form" class="form-grid compact">
-              <div class="field"><label for="policy-code">規程コード</label><input id="policy-code" name="policy_code" required></div>
-              <div class="field"><label for="policy-version">版</label><input id="policy-version" name="version" required></div>
+              <div class="field"><label for="policy-code">規程コード</label><input id="policy-code" name="policy_code" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" data-validation-message="規程コードは半角英数字・_・-を使い、3〜32文字で入力してください。"></div>
+              <div class="field"><label for="policy-version">版</label><input id="policy-version" name="version" required maxlength="32" pattern="[0-9]+\.[0-9]+" data-validation-message="版は 1.0 のように「数字.数字」で入力してください。"></div>
               <div class="field"><label for="policy-approved-at">承認日時</label><input id="policy-approved-at" name="approved_at" type="datetime-local" required></div>
               <div class="field"><label for="policy-effective-at">施行日時</label><input id="policy-effective-at" name="effective_at" type="datetime-local" required></div>
               <div class="field"><label for="policy-docx">DOCX</label><input id="policy-docx" name="docx_file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></div>
@@ -215,8 +217,8 @@
           <details id="user-create-panel" class="disclosure-card" data-roles="SYSTEM_ADMIN">
             <summary>ユーザーを追加</summary>
             <form id="user-form" class="form-grid compact">
-              <div class="field"><label for="new-username">ユーザー名</label><input id="new-username" name="username" autocomplete="off" required></div>
-              <div class="field"><label for="new-password">初期パスワード</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="16" required></div>
+              <div class="field"><label for="new-username">ユーザー名</label><input id="new-username" name="username" autocomplete="off" required minlength="3" maxlength="128"></div>
+              <div class="field"><label for="new-password">初期パスワード</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="16" maxlength="256" required></div>
               <fieldset class="role-picker span-2"><legend>役割</legend>
                 <label><input type="checkbox" name="roles" value="RECORDS_MANAGER"> 文書管理</label>
                 <label><input type="checkbox" name="roles" value="CHANGE_APPROVER"> 変更承認</label>
@@ -240,9 +242,9 @@
           <form id="password-form" class="form-card account-form">
             <fieldset><legend>パスワードを変更</legend>
               <div class="form-grid">
-                <div class="field span-2"><label for="current-password">現在のパスワード</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required></div>
-                <div class="field"><label for="new-password-self">新しいパスワード</label><input id="new-password-self" name="new_password" type="password" autocomplete="new-password" minlength="16" required aria-describedby="password-requirements"></div>
-                <div class="field"><label for="confirm-password-self">新しいパスワード（確認）</label><input id="confirm-password-self" name="confirm_password" type="password" autocomplete="new-password" minlength="16" required></div>
+                <div class="field span-2"><label for="current-password">現在のパスワード</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></div>
+                <div class="field"><label for="new-password-self">新しいパスワード</label><input id="new-password-self" name="new_password" type="password" autocomplete="new-password" minlength="16" maxlength="256" required aria-describedby="password-requirements"></div>
+                <div class="field"><label for="confirm-password-self">新しいパスワード（確認）</label><input id="confirm-password-self" name="confirm_password" type="password" autocomplete="new-password" minlength="16" maxlength="256" required></div>
               </div>
               <p id="password-requirements" class="field-help">16文字以上。最近使用したパスワードは再利用できません。</p>
               <p id="password-change-error" class="form-error" role="alert" hidden></p>
@@ -266,7 +268,8 @@
       <input id="action-id" name="action_id" type="hidden">
       <input id="action-row-version" name="row_version" type="hidden">
       <label for="action-reason">理由</label>
-      <textarea id="action-reason" name="reason" rows="4" required maxlength="1000"></textarea>
+      <textarea id="action-reason" name="reason" rows="4" required minlength="3" maxlength="1000"></textarea>
+      <small id="action-reason-help">3文字以上で具体的な理由を入力してください。</small>
       <div class="align-right"><button class="button secondary" type="button" data-close-dialog>キャンセル</button> <button id="action-submit" class="button primary" type="submit">実行</button></div>
     </form>
   </dialog>

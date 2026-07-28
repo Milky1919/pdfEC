@@ -2,15 +2,52 @@
   "use strict";
 
   const $ = (selector) => document.querySelector(selector);
-  const state = { token: "", metadata: null, previewUrl: "" };
+  const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+  const ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
+  const CORRELATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const state = { token: "", tokenInvalid: false, metadata: null, previewUrl: "" };
+  const reportedErrors = new WeakSet();
 
   class PublicShareError extends Error {
-    constructor(message, status = 0, code = "SHARE_ERROR") {
+    constructor(message, status = 0, code = "SHARE_ERROR", correlationId = "", path = "") {
       super(message);
       this.name = "PublicShareError";
       this.status = status;
       this.code = code;
+      this.correlationId = correlationId;
+      this.path = path;
     }
+  }
+
+  function reportPublicError(error, operation) {
+    if (error && typeof error === "object") {
+      if (reportedErrors.has(error)) return;
+      reportedErrors.add(error);
+    }
+    const code = String(error?.code || error?.name || "UNEXPECTED_UI_ERROR");
+    const correlationId = String(error?.correlationId || "");
+    console.error("[PDFAPP_UI_ERROR]", {
+      event: "PDFAPP_UI_ERROR",
+      code: ERROR_CODE_PATTERN.test(code) ? code : "UNEXPECTED_UI_ERROR",
+      status: Number.isInteger(error?.status) ? error.status : 0,
+      correlation_id: CORRELATION_ID_PATTERN.test(correlationId) ? correlationId : "",
+      method: "GET",
+      path: String(error?.path || window.location.pathname || "/share").split(/[?#]/, 1)[0],
+      operation,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  function publicErrorMessage(error, operation) {
+    reportPublicError(error, operation);
+    return error instanceof PublicShareError
+      ? error.message
+      : "予期しないエラーが発生しました。画面を再読み込みして、もう一度お試しください。";
+  }
+
+  function shareError(message, status, code, correlationId, path) {
+    const suffix = correlationId ? ` 問い合わせID: ${correlationId}` : "";
+    return new PublicShareError(message + suffix, status, code, correlationId, path);
   }
 
   document.addEventListener("DOMContentLoaded", init);
@@ -24,7 +61,12 @@
       state.token = "";
     });
     if (!state.token) {
-      showFatalError("共有URLに必要な情報がありません。受け取ったURLを省略せずに開き直してください。");
+      if (state.tokenInvalid) {
+        reportPublicError(new PublicShareError("共有URLの形式が正しくありません。", 0, "INVALID_SHARE_LINK", "", "/share"), "share_link");
+      }
+      showFatalError(state.tokenInvalid
+        ? "共有URLの形式が正しくありません。URLが途中で切れているか、余分な文字が付いています。発行元から受け取った最新のURLをそのまま開いてください。"
+        : "共有URLに必要な情報がありません。受け取ったURLを省略せずに開き直してください。");
       return;
     }
     loadShare();
@@ -32,9 +74,10 @@
 
   function takeFragmentToken() {
     const fragment = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
-    const token = new URLSearchParams(fragment).get("token") || "";
+    const token = (new URLSearchParams(fragment).get("token") || "").replace(/^[\s\u200b\ufeff]+|[\s\u200b\ufeff]+$/gu, "");
     if (window.location.hash) history.replaceState(null, document.title, `${window.location.pathname}${window.location.search}`);
-    return /^[A-Za-z0-9_-]{32,128}$/.test(token) ? token : "";
+    state.tokenInvalid = Boolean(token) && !SHARE_TOKEN_PATTERN.test(token);
+    return SHARE_TOKEN_PATTERN.test(token) ? token : "";
   }
 
   async function publicFetch(path, responseType) {
@@ -51,16 +94,27 @@
         referrerPolicy: "no-referrer",
       });
     } catch (_) {
-      throw new PublicShareError("サーバーに接続できません。通信状態を確認して、もう一度お試しください。", 0, "NETWORK_ERROR");
+      throw new PublicShareError("サーバーに接続できません。通信状態を確認して、もう一度お試しください。", 0, "NETWORK_ERROR", "", path);
     }
     if (!response.ok) {
-      let problem = {};
-      try { problem = await response.json(); } catch (_) { /* Response may be empty. */ }
-      const code = problem.code || `HTTP_${response.status}`;
-      if (response.status === 401 || response.status === 404) throw new PublicShareError("共有URLが無効です。", response.status, code);
-      if (response.status === 410) throw new PublicShareError("この共有URLは期限切れ、または発行元により失効されています。", response.status, code);
-      if (response.status === 429) throw new PublicShareError("アクセスが集中しています。しばらく待ってからお試しください。", response.status, code);
-      throw new PublicShareError(problem.message || "共有文書を取得できませんでした。", response.status, code);
+      let rawProblem = {};
+      try {
+        const parsed = await response.json();
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) rawProblem = parsed;
+      } catch (_) { /* Response may be empty. */ }
+      const rawCode = String(rawProblem.code || "");
+      const code = ERROR_CODE_PATTERN.test(rawCode) ? rawCode : `HTTP_${response.status}`;
+      const rawCorrelationId = String(rawProblem.correlation_id || "");
+      const correlationId = CORRELATION_ID_PATTERN.test(rawCorrelationId) ? rawCorrelationId : "";
+      if (code === "SHARE_EXPIRED") throw shareError("この共有URLは有効期限が切れています。発行元へ新しいURLを依頼してください。", response.status, code, correlationId, path);
+      if (code === "SHARE_REVOKED") throw shareError("この共有URLは発行元により失効されています。発行元へ新しいURLを依頼してください。", response.status, code, correlationId, path);
+      if (code === "SHARE_INTEGRITY_FAILED") throw shareError("共有PDFの完全性確認に失敗したため、表示を中止しました。発行元へ連絡してください。", response.status, code, correlationId, path);
+      if (code === "SHARE_DOCUMENT_UNAVAILABLE") throw shareError("この文書は現在共有できる状態ではありません。発行元へ確認してください。", response.status, code, correlationId, path);
+      if (response.status === 401 || response.status === 404) throw shareError("共有URLが無効です。URLを省略せずに開くか、発行元へ最新のURLを依頼してください。", response.status, code, correlationId, path);
+      if (response.status === 410) throw shareError("この共有URLは利用できなくなっています。発行元へ最新のURLを依頼してください。", response.status, code, correlationId, path);
+      if (response.status === 429) throw shareError("アクセスが集中しています。しばらく待ってからお試しください。", response.status, code, correlationId, path);
+      if (response.status >= 500) throw shareError("サーバーで共有文書を取得できませんでした。時間を置いて再度お試しください。", response.status, code, correlationId, path);
+      throw shareError("共有文書を取得できませんでした。URLを確認するか、発行元へお問い合わせください。", response.status, code, correlationId, path);
     }
     return responseType === "blob" ? response.blob() : response.json();
   }
@@ -72,7 +126,7 @@
       renderMetadata(metadata);
       await loadPreview();
     } catch (error) {
-      showFatalError(error instanceof PublicShareError ? error.message : "共有文書を表示できませんでした。");
+      showFatalError(publicErrorMessage(error, "share_load"));
     }
   }
 
@@ -102,7 +156,7 @@
       $("#share-pdf-status").textContent = "表示準備完了";
     } catch (error) {
       $("#share-pdf-error").hidden = false;
-      $("#share-pdf-status").textContent = error instanceof PublicShareError ? error.message : "表示できません";
+      $("#share-pdf-status").textContent = publicErrorMessage(error, "share_preview");
     } finally {
       $("#share-pdf-loading").hidden = true;
     }
@@ -128,7 +182,7 @@
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      showFatalError(error instanceof PublicShareError ? error.message : "PDFをダウンロードできませんでした。");
+      showFatalError(publicErrorMessage(error, "share_download"));
     } finally {
       setButtonBusy(button, false);
     }

@@ -56,7 +56,7 @@ def test_static_assets_are_allowlisted_and_same_origin_only() -> None:
 
 
 def test_all_static_references_use_the_same_cache_buster() -> None:
-    expected_version = "3.2.0-20260722-share1"
+    expected_version = "3.2.0-20260727-input1"
     expected_assets = {
         "admin.html": {"app.css", "common.js", "admin.js"},
         "reviewer.html": {"app.css", "common.js", "reviewer.js"},
@@ -73,6 +73,7 @@ def test_all_static_references_use_the_same_cache_buster() -> None:
 def test_ui_uses_current_api_contract_and_fragment_token() -> None:
     admin_js = (STATIC_ROOT / "admin.js").read_text(encoding="utf-8")
     reviewer_js = (STATIC_ROOT / "reviewer.js").read_text(encoding="utf-8")
+    reviewer_html = (STATIC_ROOT / "reviewer.html").read_text(encoding="utf-8")
 
     required_internal_paths = [
         "/api/internal/auth/login",
@@ -101,6 +102,125 @@ def test_ui_uses_current_api_contract_and_fragment_token() -> None:
     assert "history.replaceState" in reviewer_js
     assert "localStorage" not in reviewer_js
     assert "fragment_token" in reviewer_js
+    assert r"/^[A-Za-z0-9_-]{43}$/" in reviewer_js
+    assert 'id="token-invalid"' in reviewer_html
+    assert "確認用URLの形式が正しくありません" in reviewer_html
+    assert "確認用URLまたはアクセスコードが一致しません" in reviewer_js
+
+
+def test_ui_never_displays_raw_backend_validation_details() -> None:
+    common_js = (STATIC_ROOT / "common.js").read_text(encoding="utf-8")
+    reviewer_js = (STATIC_ROOT / "reviewer.js").read_text(encoding="utf-8")
+    share_js = (STATIC_ROOT / "share.js").read_text(encoding="utf-8")
+
+    assert 'VALIDATION_ERROR: "入力内容の形式が正しくありません。' in common_js
+    assert "problem.message ||" not in common_js
+    assert "problem.message ||" not in share_js
+    assert "STATUS_MESSAGES" in common_js
+    assert "reviewerLoginError(error)" in reviewer_js
+    assert r"/^[A-Za-z0-9_-]{43}$/" in share_js
+
+
+def test_text_inputs_are_trimmed_without_changing_passwords() -> None:
+    common_js = (STATIC_ROOT / "common.js").read_text(encoding="utf-8")
+    admin_js = (STATIC_ROOT / "admin.js").read_text(encoding="utf-8")
+
+    trimmable_types = re.search(
+        r"TRIMMABLE_INPUT_TYPES\s*=\s*new Set\(\[(.*?)\]\)",
+        common_js,
+        re.DOTALL,
+    )
+    assert trimmable_types is not None
+    assert '"text"' in trimmable_types.group(1)
+    assert '"search"' in trimmable_types.group(1)
+    assert '"password"' not in trimmable_types.group(1)
+    assert 'field.tagName === "TEXTAREA"' in common_js
+    assert r"/^[\s\u200b\ufeff]+|[\s\u200b\ufeff]+$/gu" in common_js
+    assert 'document.addEventListener("blur"' in common_js
+    assert 'document.addEventListener("submit"' in common_js
+    assert "trimTextFields(form)" in common_js
+
+    # Passwords may intentionally contain leading or trailing spaces and must
+    # never pass through the generic text normalizer.
+    assert "password: form.password.value" in admin_js
+    assert "currentPassword = form.current_password.value" in admin_js
+    assert "newPassword = form.new_password.value" in admin_js
+
+
+def test_reviewer_access_code_reports_copy_errors_without_silent_truncation() -> None:
+    reviewer_js = (STATIC_ROOT / "reviewer.js").read_text(encoding="utf-8")
+    reviewer_html = (STATIC_ROOT / "reviewer.html").read_text(encoding="utf-8")
+
+    assert r"const ACCESS_CODE_PATTERN = /^[A-Z2-7]{32}$/;" in reviewer_js
+    assert "function accessCodeValidationMessage(" in reviewer_js
+    assert "アクセスコードに使用できない文字があります。" in reviewer_js
+    assert "アクセスコードは英数字32文字（4文字×8組）です。" in reviewer_js
+    assert "現在${compact.length}文字です。" in reviewer_js
+    assert "あと${32 - compact.length}文字入力してください。" in reviewer_js
+    assert "アクセスコードに余分な文字があります。" in reviewer_js
+    assert "access_code: accessCode" in reviewer_js
+    assert ".slice(0, 32)" not in reviewer_js
+    assert 'maxlength="39"' not in reviewer_html
+
+
+def test_ui_logs_only_structured_error_metadata_and_hides_unknown_messages() -> None:
+    common_js = (STATIC_ROOT / "common.js").read_text(encoding="utf-8")
+    share_js = (STATIC_ROOT / "share.js").read_text(encoding="utf-8")
+
+    assert 'console.error("[PDFAPP_UI_ERROR]"' in common_js
+    assert 'console.warn("[PDFAPP_INPUT_ERROR]"' in common_js
+    assert "safeCorrelationId" in common_js
+    assert "safePath" in common_js
+    assert "UUID_IN_PATH_PATTERN" in common_js
+    assert "console.log(" not in common_js
+    assert "console.log(" not in share_js
+
+    report_error = common_js[
+        common_js.index("function reportError(") : common_js.index("function reportInputError(")
+    ]
+    report_input_error = common_js[
+        common_js.index("function reportInputError(") : common_js.index("function isTrimmableTextField(")
+    ]
+    for forbidden in ["password", "access_code", "fragment_token", "authorization", "body", ".message", ".stack"]:
+        assert forbidden not in report_error.lower()
+        assert forbidden not in report_input_error.lower()
+
+    error_message = common_js[
+        common_js.index("function errorMessage(") : common_js.index("function setBusy(")
+    ]
+    assert "if (error instanceof ApiError) return error.message;" in error_message
+    assert "error && error.message" not in error_message
+    assert "予期しないエラーが発生しました。画面を再読み込みして、もう一度お試しください。" in error_message
+    global_handlers = common_js[
+        common_js.index("function installInputAssistance(") : common_js.index(
+            "document.addEventListener(\"DOMContentLoaded\""
+        )
+    ]
+    assert global_handlers.count("event.preventDefault();") >= 2
+    assert "notifyUnexpectedUiError();" in global_handlers
+
+    # The public sharing page does not load common.js, so it needs its own
+    # structured, redacted console reporting path.
+    assert 'console.error("[PDFAPP_UI_ERROR]"' in share_js
+    assert "correlation" in share_js
+    assert "code" in share_js
+    assert "Authorization" not in "\n".join(
+        line for line in share_js.splitlines() if "console.error" in line
+    )
+
+
+def test_authenticated_file_actions_use_api_error_handling_before_opening_or_downloading() -> None:
+    admin_html = (STATIC_ROOT / "admin.html").read_text(encoding="utf-8")
+    reviewer_html = (STATIC_ROOT / "reviewer.html").read_text(encoding="utf-8")
+    admin_js = (STATIC_ROOT / "admin.js").read_text(encoding="utf-8")
+    reviewer_js = (STATIC_ROOT / "reviewer.js").read_text(encoding="utf-8")
+
+    assert 'href="/api/' not in admin_html
+    assert 'href="/api/' not in reviewer_html
+    assert 'id="pdf-download"' in reviewer_html
+    assert 'id="signed-download"' in reviewer_html
+    assert 'api(href, { responseType: "blob" })' in admin_js
+    assert 'api(path, { kind: "reviewer", responseType: "blob" })' in reviewer_js
 
 
 def test_html_has_no_inline_script_or_event_handlers() -> None:
@@ -181,6 +301,35 @@ def test_password_change_and_operator_workflows_are_reachable() -> None:
     assert "expected_document_row_version" in admin_js
     assert "/integrity-checks" in admin_js
     assert "/execute" in admin_js
+
+
+def test_reasoned_admin_mutations_match_the_api_contract() -> None:
+    admin_html = (STATIC_ROOT / "admin.html").read_text(encoding="utf-8")
+    admin_js = (STATIC_ROOT / "admin.js").read_text(encoding="utf-8")
+
+    assert 'id="integrity-operation-reason"' in admin_html
+    assert 'name="reason"' in admin_html
+    assert re.search(
+        r"artifact_types\s*:\s*artifactTypes\s*,\s*reason\s*:",
+        admin_js,
+    )
+
+    credential_reset = admin_js[
+        admin_js.index("async function reissueCredentials(") : admin_js.index(
+            "function renderLegalHoldSection("
+        )
+    ]
+    assert "slot_ids: slotIds" in credential_reset
+    assert "reason" in credential_reset
+    assert "clear_decision" in credential_reset
+
+    policy_activation = admin_js[
+        admin_js.index("async function activatePolicy(") : admin_js.index(
+            "async function loadUsers("
+        )
+    ]
+    assert "requestReason(" in policy_activation
+    assert re.search(r"body\s*:\s*\{\s*reason\s*\}", policy_activation)
 
 
 def test_signed_pdf_sharing_ui_keeps_public_token_out_of_urls_and_storage() -> None:
